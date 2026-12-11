@@ -2,156 +2,172 @@
 
 **Generative AI-Driven Facility Recommendation & Decision Support System for FITE IT Del**
 
-Asisten cerdas bagi civitas akademika Fakultas Informatika dan Teknik Elektro (FITE) IT Del untuk melapor dan
-menanyakan status kerusakan fasilitas gedung — proyektor/infokus, AC, jaringan/LAN lab, Idea Hub,
-kelistrikan/colokan, CCTV, dan ruang kelas/labkom — sekaligus membantu tim sarana prasarana dan teknisi
-memprioritaskan, mengalokasikan, serta menjadwalkan penanganan tiket secara optimal, terukur, dan mematuhi
-seluruh batasan operasional (SOP, kualifikasi teknisi, dan SLA).
+Asisten cerdas terintegrasi bagi civitas akademika Fakultas Informatika dan Teknik Elektro (FITE) Institut Teknologi Del untuk pelaporan kerusakan fasilitas gedung (Proyektor/Infokus, AC, Jaringan/LAN/WiFi, Kelistrikan/Panel, PC, Idea Hub, CCTV, dan fasilitas umum), penentuan rute teknisi optimal, penjadwalan multi-teknisi berbasis batasan bisnis, serta pencarian semantik SOP dan kebijakan berbasis vector store.
 
-> Status Proyek: **Milestone 1 (W02) & Milestone 2 (W04) Terintegrasi Penuh** — Baseline Search, Constraint Satisfaction Problems (CSP) & Genetic Algorithm (GA) Optimization.
+> Status Proyek: **Milestone 1 (W02), Milestone 2 (W04), & Milestone 3 (W07) Terintegrasi Penuh** — State-Space Search (`UCS`/`A*`), Constraint Optimization (`CSP` AC-3 & `Memetic GA`), serta Enterprise Knowledge Base (`Word-Aware Chunking` + `Sentence-Transformers` + `ChromaDB` Persistent + `OOD Guardrail`).
 
 ---
 
-## Arsitektur Terpadu 5-Lapis (Milestone 1–5 Roadmap)
+## Arsitektur Sistem Terpadu (Milestone 1–3)
 
 ```mermaid
 flowchart TB
-    subgraph L1["1. Data & Knowledge Layer"]
-        A1["Korpus SOP Fasilitas & Regulasi FITE (sops.py)"]
-        A2["10 Tiket Dummy Resmi (TK-017 s/d TK-026)"]
-        A3["Pool Teknisi FITE (Binsar, Roy, Togu)"]
-        A4["Graf Topologi Kampus FITE Lt. 1 & 2 (graph.py)"]
+    subgraph L1["1. Data & Knowledge Layer (M1–M3)"]
+        A1["Korpus 15 Dokumen SOP & Kebijakan (data/corpus/*.md)"]
+        A2["Word-Aware Recursive Chunker (src/knowledge/chunker.py)"]
+        A3["ChromaDB Persistent Vector Store + MiniLM-L12-v2 (vector_store.py)"]
+        A4["Graf Topologi Kanonikal FITE & Data Tiket/Teknisi (graph.py, data_loader.py)"]
     end
 
-    subgraph L2["2. Reasoning & Constraint Optimization Layer"]
-        B1["Priority Queue (Min-Heap) & FIFO Tie-Breaker"]
-        B2["UCS & A* Search Engine dengan Heuristik Admissible"]
-        B3["CSP Solver: AC-3 + Backtracking MRV / Degree / LCV / MAC"]
-        B4["GA Solver: Tournament Selection, Crossover, Mutasi & Elitisme"]
-        B5["Precomputed Distance Matrix O(1)"]
+    subgraph L2["2. Reasoning & Optimization Layer (M1–M2)"]
+        B1["PriorityTicketQueue (heapq min-heap + FIFO)"]
+        B2["Navigation & Dispatch Search: UCS / A* (S_nav & S_dispatch)"]
+        B3["CSP Solver: AC-3 + Trail MAC + MRV/Degree + SLA-Aware LCV"]
+        B4["Memetic GA Solver: Tournament, Crossover, Elitism & Bottleneck Repair"]
     end
 
-    subgraph L3["3. Interface & Decision Layer"]
-        C1["Unified Facade Engine (solver.py)"]
-        C2["Interactive Terminal REPL Copilot (cli_app.py)"]
-        C3["Sensitivity & Convergence Benchmark Engine"]
-        C4["Gradio Web Dashboard (Rencana Milestone 5)"]
+    subgraph L3["3. Interface & Evaluation Layer (M1–M3)"]
+        C1["Unified CLI Copilot (src/interfaces/cli_app.py)"]
+        C2["M2 Sensitivity & Scaling Benchmark (scripts/run_m2_benchmark.py)"]
+        C3["M3 Retrieval & OOD Benchmark (scripts/benchmark_retrieval.py)"]
+        C4["Automated Pytest Suite (90/90 PASSED)"]
     end
 
-    A1 --> B3
-    A1 --> B4
-    A2 --> B3
-    A2 --> B4
-    A3 --> B3
-    A3 --> B4
-    A4 --> B2
-    A4 --> B5
-    B5 --> B3
-    B5 --> B4
+    A1 --> A2 --> A3
+    A3 --> C1
+    A3 --> C3
+    A4 --> B2 --> B3
+    A4 --> B4
     B1 --> C1
     B2 --> C1
     B3 --> C1
     B4 --> C1
-    C1 --> C2
-    C1 --> C3
-    C1 --> C4
+    B3 --> C2
+    B4 --> C2
 ```
 
 ---
 
-## Hierarki Direktori Restrukturisasi Proyek
-
-Struktur proyek disusun secara modular, bersih, runtut, dan berorientasi enterprise:
+## Struktur Direktori Repositori
 
 ```
-del-maintops-copilot/
-├── docs/                                 # Dokumentasi Teknis Terurut Runtut
-│   ├── 01_problem_framing.md             # Latar Belakang & Perumusan Masalah Bisnis
-│   ├── 02_peas_specification.md          # Spesifikasi Formal PEAS & Karakteristik Lingkungan
-│   ├── 03_state_space_search.md          # Formulasi Ruang Keadaan (X, A, T, G, C) & UCS/A*
-│   ├── 04_sops_knowledge_base.md         # Basis Pengetahuan SOP Terpadu (SOP-01 s/d SOP-08)
-│   ├── 05_constraint_modeling_csp_ga.md  # Pemodelan Matematis Batasan Bisnis (CSP & GA)
-│   └── 06_sensitivity_and_convergence_analysis.md # Analisis Sensitivitas & Kasus Ekstrem
-├── src/                                  # Source Code Python Modular
-│   ├── core/                             # Domain Models & Fundamental Structures
+Del-MaintOps-Copilot/
+├── data/
+│   ├── corpus/                              # 15 dokumen korpus SOP & KB (SOP-01..08, KB-09..15)
+│   └── benchmark_queries.json               # 18 kueri uji M3 (synonym, ambiguous, ood_far, ood_near)
+├── docs/                                    # Dokumentasi teknis terurut (M1 -> M2 -> M3)
+│   ├── 01_problem_framing.md                # [M1] Profil FITE, pain points & alur kerja terpadu
+│   ├── 02_peas_specification.md             # [M1] Spesifikasi PEAS & 6 sifat lingkungan
+│   ├── 03_state_space_search.md             # [M1] Formulasi formal S_nav & S_dispatch + bukti heuristik
+│   ├── 04_sops_knowledge_base.md            # [M1/M2] Alur SOP, form tiket, 10 tiket resmi & SOP lapangan
+│   ├── 05_constraint_modeling_csp_ga.md     # [M2] Pemodelan matematis formal CSP & GA
+│   ├── 06_sensitivity_and_convergence_analysis.md # [M2] Benchmark skalabilitas 5-100 tiket & konvergensi
+│   ├── 07_embedding_and_vector_store.md     # [M3] Pemilihan model embedding & desain ChromaDB persisten
+│   ├── 08_corpus_and_chunking.md            # [M3] Kurasi korpus, cleaning, chunking & hasil grid eksperimen
+│   ├── 09_retrieval_benchmark_and_ood.md    # [M3] Analisis lengkap Hit@k, MRR, OOD rejection & kalibrasi
+│   ├── embedding_model_comparison.md        # [M3] Perbandingan 3 model Sentence-Transformers
+│   ├── retrieval_benchmark_results.md       # [M3] Tabel keluaran otomatis benchmark_retrieval.py
+│   └── chunking_experiment_results.md       # [M3] Tabel keluaran otomatis chunking_experiment.py
+├── reports/                                 # Artefak JSON hasil eksperimen M3
+│   ├── retrieval_benchmark_results.json
+│   └── chunking_grid_results.json
+├── scripts/                                 # Skrip CLI evaluasi & indexing
+│   ├── build_index.py                       # Bangun indeks ChromaDB persisten (chroma_db/)
+│   ├── compare_embedding_models.py          # Benchmark komparatif 3 model embedding
+│   ├── chunking_experiment.py               # Grid eksperimen parameter chunking (52 kombinasi)
+│   ├── benchmark_retrieval.py               # Benchmark Hit@k, MRR, OOD rejection & baseline kata kunci
+│   ├── run_m2_benchmark.py                  # Benchmark skalabilitas M2 (5-100 tiket) & konvergensi GA
+│   └── generate_unified_report.py           # Generator laporan dokumen Word terpadu
+├── src/
+│   ├── core/
 │   │   ├── __init__.py
-│   │   └── models.py                     # Ticket, MaintenanceTicket, Technician, ScheduleSolution
-│   ├── navigation/                       # Graf Topologi & Engine Pencarian Rute
+│   │   └── models.py                        # Entitas bisnis (Ticket, MaintenanceTicket, Technician, Queue)
+│   ├── navigation/
 │   │   ├── __init__.py
-│   │   ├── graph.py                      # Graf Kanonikal Terpadu Gedung FITE (Lt. 1 & 2)
-│   │   └── router.py                     # UCS, A* Heuristik Admissible, CampusDistanceMatrix
-│   ├── optimization/                     # Mesin Inferensi Pemecahan Batasan
+│   │   ├── graph.py                         # Graf kanonikal Gedung FITE (Lantai 1 & 2)
+│   │   └── router.py                        # UCS, A*, Multi-Ticket Dispatch Search & DistanceMatrix
+│   ├── optimization/
 │   │   ├── __init__.py
-│   │   ├── csp_solver.py                 # AC-3, Backtracking MRV/Degree/LCV/MAC
-│   │   ├── ga_solver.py                  # Algoritma Genetika dengan Turnamen & Elitisme
-│   │   └── solver.py                     # Unified Facade Engine
-│   ├── knowledge/                        # Basis Pengetahuan & Data
+│   │   ├── csp_solver.py                    # AC-3 + Trail-based MAC + MRV/Degree + SLA-Aware LCV
+│   │   ├── ga_solver.py                     # Memetic Elitist GA dengan bottleneck & SLA repair
+│   │   └── solver.py                        # Unified Facade Engine & CLI solver
+│   ├── knowledge/
 │   │   ├── __init__.py
-│   │   ├── data_loader.py                # 10 Tiket Resmi, Data Teknisi, Generator Kasus Uji
-│   │   └── sops.py                       # SOP FITE, Deteksi Kategori & Urgensi
-│   ├── interfaces/                       # Antarmuka Pengguna
-│   │   ├── __init__.py
-│   │   └── cli_app.py                    # Terminal REPL Interaktif Terpadu
-│   ├── search_baseline.py                # Compatibility bridge untuk modul pencarian
-│   ├── solver.py                         # Compatibility bridge untuk modul solver
-│   ├── cli.py                            # CLI helper & entry point
-│   └── copilot_cli.py                    # Terminal adapter
-├── tests/                                # Test Suite Otomatis (54 Tests Passed 100%)
-│   ├── test_01_search_baseline.py        # Pengujian UCS, A*, Priority Queue (M1)
-│   ├── test_02_csp_solver.py             # Pengujian AC-3, Backtracking MRV/Degree/LCV (M2)
-│   ├── test_03_ga_solver.py              # Pengujian GA Solver & Elitisme Monoton (M2)
-│   ├── test_04_edge_cases.py             # Pengujian Kasus Ekstrem (Over-constrained, Surge, Solo)
-│   ├── test_05_integration_and_cli.py    # Pengujian Integrasi End-to-End M1 -> M2
-│   ├── test_copilot_cli.py               # Pengujian CLI Interaktif
-│   └── test_validation.py                # Validasi Baseline Search
-├── scripts/
-│   ├── generate_unified_report.py        # Generator Laporan Terpadu (Word & PDF)
-│   └── run_benchmarks.py                 # Eksekutor Analisis Sensitivitas
-├── solver.py                             # Root execution entry-point (python solver.py)
-├── Grup01-Tugas01.docx                   # Arsip Dokumen Laporan Tugas 1 (Milestone 1)
-├── Grup01-Tugas02-Terpadu.docx           # LAPORAN UTAMA TERPADU (M1 + M2 BERSATU)
-├── pyproject.toml
-├── .gitignore
+│   │   ├── sops.py                          # Katalog SOP, deteksi kategori & eskalasi urgensi
+│   │   ├── data_loader.py                   # 10 tiket resmi M2, pool teknisi & generator skenario
+│   │   ├── retrieval_config.py              # Konfigurasi terpusat embedding, chunking & threshold OOD
+│   │   ├── chunker.py                       # Word-aware recursive chunker dengan overlap
+│   │   └── vector_store.py                  # SOPVectorStore (ChromaDB PersistentClient + cosine)
+│   └── interfaces/
+│       ├── __init__.py
+│       └── cli_app.py                       # Aplikasi CLI Copilot interaktif terpadu (Menu 1-10)
+├── tests/                                   # Test suite otomatis terpadu (90 tests PASSED)
+│   ├── test_01_search_baseline.py           # [M1] PriorityQueue, UCS, A*, S_dispatch, simetri graf
+│   ├── test_02_csp_solver.py                # [M2] CSP 10 tiket, AC-3, kasus kompleks 50 tiket
+│   ├── test_03_ga_solver.py                 # [M2] GA 10 tiket, elitisme monoton, kasus kompleks 50 tiket
+│   ├── test_04_edge_cases.py                # [M2] Unqualified tech, over-capacity shift, surge, solo tech
+│   ├── test_05_integration_and_cli.py       # [M1/M2] Distance matrix, solver facade & alur CLI
+│   ├── test_06_chunker.py                   # [M3] Validasi chunking & 15 dokumen korpus
+│   ├── test_07_vector_store.py              # [M3] Persistensi ChromaDB, cosine, hybrid search, OOD
+│   ├── test_08_benchmark_metrics.py         # [M3] Verifikasi rumus Hit@k, MRR, OOD & kalibrasi
+│   └── test_09_cli_semantic_search.py       # [M3] Menu 9 CLI Semantic Search & penolakan OOD
+├── solver.py                                # Root entry-point solver Milestone 2
+├── Makefile                                 # Otomasi perintah terminal
+├── pyproject.toml                           # Manajemen proyek Astral uv
+├── uv.lock                                  # Lockfile dependensi reproduktif
 └── README.md
 ```
 
 ---
 
-## Panduan Eksekusi
+## Ringkasan Capaian Empiris (M1–M3)
 
-### 1. Eksekusi Solver (Milestone 2)
-```bash
-python solver.py
-# Atau:
-uv run python solver.py
-```
-
-### 2. Eksekusi Analisis Sensitivitas & Pengujian Kasus Ekstrem
-```bash
-python src/sensitivity_benchmark.py
-```
-
-### 3. Eksekusi Terminal Interaktif (Copilot CLI)
-```bash
-python src/copilot_cli.py
-```
-*(Menyediakan opsi interaktif lengkap: pelaporan tiket baru, antrean prioritas, perhitungan rute tercepat UCS/A*, dan optimasi alokasi multi-teknisi CSP/GA).*
-
-### 4. Menjalankan Seluruh Test Suite Otomatis
-```bash
-pytest -v
-```
-*(Hasil: **54 / 54 PASSED** tanpa kegagalan).*
+- **Milestone 1 (Navigasi & Dispatch)**: `A*` konsisten dengan `UCS` pada seluruh simpul `FITE_UNIFIED_GRAPH` (dan pada ruang keadaan multi-tiket $S_{\text{dispatch}} = (\ell, R, \tau)$ dengan aksi terpisah `Move` dan `Service`).
+- **Milestone 2 (Constraint Solver)**:
+  - **CSP (`AC-3 + MAC + MRV/LCV`)**: Menyelesaikan 10 tiket resmi dalam `< 1 ms` (`0` pelanggaran SLA) dan skala kompleks 50–100 tiket dalam `15–160 ms` (`100% VALID`).
+  - **Memetic GA**: Konvergensi monoton dari Gen 1 (`cost 147.10`) ke Gen 60 (`cost 115.20`) pada skenario 25 tiket dan mengungguli biaya penalti rute CSP pada 25–50 tiket (`51.5` vs `54.5` dan `104.6` vs `138.0`).
+- **Milestone 3 (Vector Knowledge Base & Retrieval Benchmark)**:
+  - **Akurasi Temu Balik**: `Hit@1 = 0.800`, `Hit@3 = 1.000`, `MRR = 0.900` (berbanding `0.000` pada baseline kata kunci terhadap kueri sinonim & ambigu).
+  - **OOD Rejection (`threshold = 0.35`)**: `Precision = 1.000`, `Recall = 0.750`, `F1 = 0.857`, `False-Rejection Rate = 0.000`.
 
 ---
 
-## Ringkasan Luaran & Tim Pengembang
+## Panduan Eksekusi (Astral `uv`)
 
-| Komponen | Penanggung Jawab | Capaian Kunci |
+### 1. Setup Environment
+```bash
+uv sync --extra dev
+```
+
+### 2. Menjalankan Seluruh Test Suite (90 Tests)
+```bash
+uv run pytest -v
+```
+
+### 3. Menjalankan Aplikasi Copilot CLI Interaktif (M1 + M2 + M3)
+```bash
+uv run python src/interfaces/cli_app.py
+```
+
+### 4. Menjalankan Constraint Solver & Benchmark Milestone 2
+```bash
+uv run python solver.py
+uv run python scripts/run_m2_benchmark.py
+```
+
+### 5. Membangun Indeks ChromaDB & Menjalankan Benchmark Milestone 3
+```bash
+uv run python scripts/build_index.py --reset
+uv run python scripts/benchmark_retrieval.py
+uv run python scripts/chunking_experiment.py
+```
+
+---
+
+## Tim Pengembang (Kelompok 1 / Grup 01)
+
+| Peran | Nama & NIM | Fokus Kontribusi |
 |---|---|---|
-| **AI Architect & Solver Engineer** | **Lucas Pardede** (12S24015) | Formulasi matematis formal CSP & GA, implementasi AC-3, Backtracking MRV/LCV, GA Elitisme |
-| **Data Modeler & Knowledge Engineer** | **Ika Maria Manurung** (12S24021) | Models domain, graf kanonikal FITE Lt. 1 & 2, distance matrix O(1), pemetaan SOP |
-| **QA, Sensitivity & Interface Lead** | **Geralda Natali Gultom** (12S24051) | Skenario kasus ekstrem, benchmarking sensitivitas, CLI interaktif terpadu, laporan gabungan |
-
-- **Tag Rilis Repositori**: `v0.2-milestone2`
-- **Laporan Dokumen Terpadu**: [`Grup01-Tugas02-Terpadu.docx`](file:///Grup01-Tugas02-Terpadu.docx) (menggabungkan Milestone 1 dan Milestone 2 secara utuh).
+| **AI Architect & Solver Engineer** | **Lucas Pardede** (`12S24015`) | Formulasi ruang keadaan M1, CSP AC-3/MAC & GA M2, Vector Store ChromaDB & pemilihan model M3 |
+| **Data Modeler & Knowledge Engineer** | **Ika Maria Manurung** (`12S24021`) | Domain models, graf FITE, SOP knowledge base, kurasi 15 korpus & word-aware chunking |
+| **QA, Sensitivity & Interface Lead** | **Geralda Natali Gultom** (`12S24051`) | Pengujian otomatis `pytest`, benchmark sensitivitas M2, benchmark `Hit@k`/OOD M3 & CLI terpadu |

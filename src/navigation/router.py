@@ -1,10 +1,15 @@
 """
 Del-MaintOps Copilot - Navigation & Routing Engine (UCS & A*)
 ------------------------------------------------------------
-Modul ini mengimplementasikan algoritma pencarian rute terpendek:
-1. Uniform Cost Search (UCS) berbasis min-heap heapq.
-2. A* Search dengan fungsi heuristik admissible & konsisten.
-3. Precomputed Campus Distance Matrix untuk komputasi jarak O(1) pada solver CSP/GA.
+Modul ini mengimplementasikan dua tingkat formulasi ruang keadaan:
+1. S_nav (Point-to-Point Campus Navigation):
+   - Uniform Cost Search (UCS) berbasis min-heap heapq.
+   - A* Search dengan fungsi heuristik admissible & konsisten.
+   - Precomputed Campus Distance Matrix untuk komputasi jarak O(1) pada solver CSP/GA.
+2. S_dispatch (Multi-Ticket Priority Dispatch):
+   - State s = (lokasi, R_tiket_tersisa, waktu_kumulatif)
+   - Aksi disjoint: Move(l') vs Service(t)
+   - multi_ticket_ucs & multi_ticket_a_star dengan heuristik admissible.
 """
 
 from __future__ import annotations
@@ -12,7 +17,8 @@ from __future__ import annotations
 import heapq
 import itertools
 from collections import deque
-from typing import Dict, List, Optional, Set, Tuple
+from dataclasses import dataclass
+from typing import Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 from navigation.graph import FITE_UNIFIED_GRAPH
 
@@ -27,7 +33,7 @@ def _reconstruct_path(came_from: Dict[str, str], start: str, goal: str) -> List[
 
 
 # ---------------------------------------------------------------------------
-# 1. Uniform Cost Search (UCS)
+# 1. Model S_nav: Point-to-Point Navigation (UCS & A*)
 # ---------------------------------------------------------------------------
 
 def uniform_cost_search(
@@ -68,10 +74,6 @@ def uniform_cost_search(
 shortest_path_dijkstra = uniform_cost_search
 
 
-# ---------------------------------------------------------------------------
-# 2. A* Search dengan Heuristik Admissible & Konsisten
-# ---------------------------------------------------------------------------
-
 def _min_edge_lower_bound(graph: Dict[str, List[Tuple[str, int]]]) -> int:
     """Bobot edge minimum di seluruh graf (basis batas bawah heuristik)."""
     weights = [w for edges in graph.values() for _, w in edges]
@@ -98,9 +100,9 @@ def heuristic(
     hop_estimate: Dict[str, int],
 ) -> int:
     """h(node) = minimum hop ke goal x bobot edge minimum graf.
-    
+
     Karena bobot edge minimum <= bobot edge riil manapun di graf,
-    h(node) tidak pernah overestimate biaya sesungguhnya -> Admissible & Optimal.
+    h(node) memenuhi konsistensi h(u) <= w(u,v) + h(v) dan admissibility h(u) <= h*(u).
     """
     min_edge = _min_edge_lower_bound(graph)
     return hop_estimate.get(node, 0) * min_edge
@@ -145,7 +147,7 @@ def a_star_search(
 
 
 # ---------------------------------------------------------------------------
-# 3. Precomputed Distance Matrix untuk Solvers
+# 2. Precomputed Distance Matrix untuk Solvers
 # ---------------------------------------------------------------------------
 
 class CampusDistanceMatrix:
@@ -174,7 +176,6 @@ class CampusDistanceMatrix:
             return 0
         if (origin, destination) in self.matrix:
             return self.matrix[(origin, destination)]
-        # Fallback jika ada lokasi dinamis
         _, cost = uniform_cost_search(self.topology, origin, destination)
         c = int(cost) if cost != float("inf") else 5
         self.matrix[(origin, destination)] = c
@@ -182,3 +183,128 @@ class CampusDistanceMatrix:
 
 
 GLOBAL_DISTANCE_MATRIX = CampusDistanceMatrix()
+
+
+# ---------------------------------------------------------------------------
+# 3. Model S_dispatch: Multi-Ticket Priority Dispatch (State: (loc, R, tau))
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class DispatchTicketSpec:
+    """Spesifikasi ringkas satu tiket untuk pencarian ruang keadaan multi-tiket."""
+    ticket_id: str
+    location: str
+    priority_rank: int
+    duration_minutes: int
+    sla_minutes: int
+    penalty_weight: float = 2.0
+
+
+def _dispatch_heuristic(
+    location: str,
+    remaining_ids: FrozenSet[str],
+    specs: Dict[str, DispatchTicketSpec],
+    distance_matrix: CampusDistanceMatrix,
+) -> float:
+    """Heuristik admissible untuk S_dispatch:
+    h(l, R, tau) = sum_{t in R} d(t) + max_{t in R} dist(l, loc(t))
+    Tidak pernah melebihi sisa waktu perbaikan + sisa waktu tempuh minimum ke tiket terjauh.
+    """
+    if not remaining_ids:
+        return 0.0
+    total_service = sum(specs[tid].duration_minutes for tid in remaining_ids)
+    max_dist = max(
+        distance_matrix.get_travel_time(location, specs[tid].location)
+        for tid in remaining_ids
+    )
+    return float(total_service + max_dist)
+
+
+def multi_ticket_dispatch_search(
+    graph: Dict[str, List[Tuple[str, int]]],
+    start_location: str,
+    tickets: Sequence[DispatchTicketSpec],
+    *,
+    use_a_star: bool = True,
+    distance_matrix: CampusDistanceMatrix = GLOBAL_DISTANCE_MATRIX,
+) -> Tuple[Optional[List[str]], float, int]:
+    """Pencarian UCS/A* pada ruang keadaan S_dispatch = (lokasi, R_tersisa, tau).
+
+    Aksi terpisah (disjoint):
+    - Move(loc'): berpindah tanpa menyelesaikan tiket, biaya = w(loc, loc'), tau += w.
+    - Service(t): menyelesaikan tiket t berprioritas tertinggi di lokasi saat ini,
+      biaya = d(t) + penalty_weight * max(0, (tau + d(t)) - sla(t)).
+
+    Returns:
+        (daftar_aksi, total_biaya, jumlah_state_dieksplorasi)
+    """
+    specs: Dict[str, DispatchTicketSpec] = {t.ticket_id: t for t in tickets}
+    if not specs:
+        return [], 0.0, 1
+
+    # State: (location, remaining_frozenset, elapsed_minutes)
+    initial_remaining = frozenset(specs.keys())
+    start_state = (start_location, initial_remaining, 0)
+
+    def h_val(loc: str, rem: FrozenSet[str]) -> float:
+        return _dispatch_heuristic(loc, rem, specs, distance_matrix) if use_a_star else 0.0
+
+    counter = itertools.count(1)
+    frontier: List[Tuple[float, float, int, Tuple[str, FrozenSet[str], int]]] = [
+        (h_val(start_location, initial_remaining), 0.0, 0, start_state)
+    ]
+    came_from: Dict[Tuple[str, FrozenSet[str], int], Tuple[Optional[Tuple[str, FrozenSet[str], int]], str]] = {
+        start_state: (None, "")
+    }
+    best_cost: Dict[Tuple[str, FrozenSet[str], int], float] = {start_state: 0.0}
+    explored = 0
+
+    while frontier:
+        _, g_cost, _, state = heapq.heappop(frontier)
+        if g_cost > best_cost.get(state, float("inf")):
+            continue
+        explored += 1
+        loc, remaining, tau = state
+
+        if not remaining:
+            actions: List[str] = []
+            cur: Optional[Tuple[str, FrozenSet[str], int]] = state
+            while cur is not None:
+                prev, act = came_from[cur]
+                if act:
+                    actions.append(act)
+                cur = prev
+            actions.reverse()
+            return actions, g_cost, explored
+
+        # Aksi 1: Service(t) bila berada di lokasi tiket & memenuhi hierarki prioritas tertinggi di R
+        max_rank = max(specs[tid].priority_rank for tid in remaining)
+        serviced_here = False
+        for tid in sorted(remaining):
+            spec = specs[tid]
+            if spec.location == loc and spec.priority_rank == max_rank:
+                serviced_here = True
+                new_tau = tau + spec.duration_minutes
+                lateness = max(0, new_tau - spec.sla_minutes)
+                step_cost = float(spec.duration_minutes) + spec.penalty_weight * float(lateness)
+                new_rem = remaining - {tid}
+                nxt = (loc, new_rem, new_tau)
+                new_g = g_cost + step_cost
+                if new_g < best_cost.get(nxt, float("inf")):
+                    best_cost[nxt] = new_g
+                    came_from[nxt] = (state, f"Service({tid} @ {loc}, t={new_tau}m)")
+                    heapq.heappush(frontier, (new_g + h_val(loc, new_rem), new_g, next(counter), nxt))
+
+        # Jika ada tiket yang siap diservis di lokasi ini pada prioritas tertinggi,
+        # tidak perlu menunda dengan Move menjauh sebelum menyervisnya (pruning dominansi).
+        if not serviced_here:
+            for neighbor, weight in graph.get(loc, []):
+                new_tau = tau + weight
+                nxt = (neighbor, remaining, new_tau)
+                new_g = g_cost + float(weight)
+                if new_g < best_cost.get(nxt, float("inf")):
+                    best_cost[nxt] = new_g
+                    came_from[nxt] = (state, f"Move({loc} -> {neighbor}, +{weight}m)")
+                    heapq.heappush(frontier, (new_g + h_val(neighbor, remaining), new_g, next(counter), nxt))
+
+    return None, float("inf"), explored

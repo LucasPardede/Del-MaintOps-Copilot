@@ -8,6 +8,7 @@ Milestone 1 dan Milestone 2:
 - Pencarian rute navigasi teknisi optimal (UCS & A*)
 - Optimasi penjadwalan multi-teknisi terikat batasan bisnis (CSP & GA Solver)
 - Basis pengetahuan interaktif SOP FITE IT Del
+- Pencarian semantik SOP/kebijakan berbasis vektor (ChromaDB + Sentence-Transformers, Milestone 3)
 """
 
 from __future__ import annotations
@@ -16,11 +17,23 @@ import itertools
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
-from core.models import MaintenanceTicket, PriorityTicketQueue, Ticket
+_SRC_DIR = Path(__file__).resolve().parents[1]
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+from core.models import (
+    FACILITY_SPECS,
+    MaintenanceTicket,
+    PriorityTicketQueue,
+    SkillCategory,
+    Ticket,
+    UrgencyLevel,
+)
 from knowledge.data_loader import get_default_technicians, get_official_milestone2_tickets
-from knowledge.sops import SOP_CATALOG, classify_urgency, detect_category, find_sop
+from knowledge.sops import SOP_CATALOG, SOP_KB, classify_urgency, detect_category, find_sop
 from navigation.graph import FITE_UNIFIED_GRAPH
 from navigation.router import a_star_search, uniform_cost_search
 from optimization.solver import run_csp_solver, run_ga_solver
@@ -44,7 +57,8 @@ MENU = """
   6. Lihat daftar lokasi & topologi gedung FITE
   7. Lihat riwayat tiket selesai (Resolved)
   8. Bantuan (penjelasan menu)
-  9. Keluar
+  9. Cari SOP (Semantic Search - Milestone 3)
+  10. Keluar
 ======================================================================"""
 
 HELP_TEXT = """
@@ -61,7 +75,10 @@ Panduan Menu Del-MaintOps Copilot:
   6. Lihat Daftar Lokasi      -> Menampilkan seluruh simpul graf ruangan lantai 1 & 2 FITE.
   7. Lihat Riwayat            -> Menampilkan riwayat tiket yang sudah terselesaikan pada sesi ini.
   8. Bantuan                  -> Menampilkan petunjuk ini.
-  9. Keluar                   -> Mengakhiri sesi aplikasi.
+  9. Cari SOP (Semantic)      -> Mencari SOP/kebijakan dengan kalimat bebas (pencarian vektor,
+                                 Cosine Similarity). Kueri di luar cakupan ditolak otomatis.
+                                 Membutuhkan indeks: uv run python scripts/build_index.py --reset
+  10. Keluar                  -> Mengakhiri sesi aplikasi.
 """
 
 
@@ -86,6 +103,7 @@ class DelMaintOpsAppCLI:
         self.history: List[TicketRecord] = []
         self.start_location = start_location
         self._id_counter = itertools.count(1)
+        self._vector_store = None  # dimuat malas (lazy) saat menu 9 pertama kali dipakai
 
     def _next_ticket_id(self) -> str:
         return f"TKT-{next(self._id_counter):03d}"
@@ -168,12 +186,23 @@ class DelMaintOpsAppCLI:
             return
 
         tid = self._next_ticket_id()
-        ticket = self.queue.push(
+        facility_name = SOP_CATALOG[sop_id]["category"].capitalize() if sop_id in SOP_CATALOG else "Umum"
+        for fname in FACILITY_SPECS:
+            if fname.lower() in issue_desc.lower():
+                facility_name = fname
+                break
+
+        urgency_enum = UrgencyLevel.from_str(urgency_str)
+        ticket = MaintenanceTicket(
             ticket_id=tid,
             location=location,
-            issue_type=issue_desc,
-            urgency=urgency_str,
+            facility=facility_name,
+            issue_description=issue_desc,
+            request_time=datetime.now(),
+            urgency=urgency_enum,
+            sla_hours=urgency_enum.default_sla_hours,
         )
+        self.queue.push_ticket(ticket)
 
         rec = TicketRecord(ticket=ticket, sop_id=sop_id, status="Verified")
         self.records[tid] = rec
@@ -302,6 +331,82 @@ class DelMaintOpsAppCLI:
                     for step_num, step_desc in enumerate(s["procedure"], start=1):
                         print(f"        {step_num}. {step_desc}")
 
+    # -- 9. Cari SOP (Semantic Search, Milestone 3) --
+    SEMANTIC_SNIPPET_CHARS = 220
+
+    def _get_vector_store(self):
+        """Memuat SOPVectorStore secara lazy; mengembalikan None (disertai petunjuk) jika tak tersedia.
+
+        Impor ditunda agar CLI lama tetap berjalan tanpa chromadb/sentence-transformers
+        maupun tanpa indeks. Atribut ``_vector_store`` yang sudah terisi dipakai apa adanya.
+        """
+        if self._vector_store is not None:
+            return self._vector_store
+        try:
+            from knowledge.retrieval_config import PERSIST_DIR
+        except ImportError:  # pragma: no cover - modul konfigurasi selalu ada di repo
+            self._bot("Modul pencarian semantik belum tersedia pada repositori ini.")
+            return None
+        index_dir = Path(__file__).resolve().parents[2] / PERSIST_DIR
+        if not index_dir.exists():
+            self._bot(
+                "Indeks pencarian semantik belum dibangun. Jalankan terlebih dahulu:\n"
+                "      uv run python scripts/build_index.py --reset"
+            )
+            return None
+        try:
+            from knowledge.vector_store import SOPVectorStore
+
+            store = SOPVectorStore()
+        except ImportError as exc:
+            self._bot(
+                f"Dependensi pencarian semantik belum terpasang ({exc}). "
+                "Jalankan: uv sync (chromadb & sentence-transformers)."
+            )
+            return None
+        if store.count() == 0:
+            self._bot(
+                "Indeks kosong. Jalankan terlebih dahulu:\n"
+                "      uv run python scripts/build_index.py --reset"
+            )
+            return None
+        self._vector_store = store
+        return store
+
+    def flow_semantic_search(self) -> None:
+        self._bot("Pencarian semantik SOP & kebijakan FITE. Tulis pertanyaan dengan kalimat bebas.")
+        query = self._ask("Pertanyaan Anda: ").strip()
+        if not query:
+            self._bot("Pertanyaan tidak boleh kosong.")
+            return
+        store = self._get_vector_store()
+        if store is None:
+            return
+
+        response = store.search(query)
+        if response.rejected:
+            self._bot(
+                "Pertanyaan ini berada di luar cakupan basis pengetahuan SOP/kebijakan fasilitas FITE "
+                f"(kemiripan tertinggi {response.top_similarity:.3f} < ambang {response.threshold:.2f}). "
+                "Coba gunakan kalimat yang menjelaskan kerusakan fasilitas, atau gunakan menu 5 (Tanya SOP)."
+            )
+            return
+
+        self._bot(f"Ditemukan {len(response.results)} potongan dokumen paling relevan (kemiripan kosinus):")
+        for rank, res in enumerate(response.results, start=1):
+            meta = res.metadata
+            sla = meta.get("sla_hours", 0)
+            sla_txt = f"{sla} jam" if sla else "tidak berlaku"
+            snippet = " ".join(res.text.split())
+            title_prefix = f"Judul: {str(meta.get('title', '')).strip().rstrip('.')}. "
+            if snippet.startswith(title_prefix):  # judul sudah tampil di baris atas
+                snippet = snippet[len(title_prefix):]
+            if len(snippet) > self.SEMANTIC_SNIPPET_CHARS:
+                snippet = snippet[: self.SEMANTIC_SNIPPET_CHARS].rsplit(" ", 1)[0] + " ..."
+            print(f"  {rank}. [{meta.get('doc_id', '?')}] {meta.get('title', '')}")
+            print(f"     Kemiripan: {res.similarity:.3f} | Kategori: {meta.get('category', '-')} | SLA: {sla_txt}")
+            print(f"     {snippet}")
+
     # -- 6. Lihat Daftar Lokasi --
     def flow_lokasi(self) -> None:
         self._bot("Daftar lokasi ruangan valid pada topologi fisik gedung FITE:")
@@ -326,9 +431,9 @@ class DelMaintOpsAppCLI:
         self._bot("Selamat datang di Del-MaintOps Copilot FITE IT Del. Silakan pilih menu di bawah:")
         while True:
             print(MENU)
-            choice = self._ask("Pilih nomor menu (1-9): ").strip().lower()
+            choice = self._ask("Pilih nomor menu (1-10): ").strip().lower()
 
-            if choice in {"9", "keluar", "exit", "quit", "bye"}:
+            if choice in {"10", "keluar", "exit", "quit", "bye"}:
                 self._bot("Terima kasih telah menggunakan Del-MaintOps Copilot. Sampai jumpa!")
                 break
             elif choice == "1":
@@ -345,10 +450,85 @@ class DelMaintOpsAppCLI:
                 self.flow_lokasi()
             elif choice == "7":
                 self.flow_riwayat()
+            elif choice == "9":
+                self.flow_semantic_search()
             elif choice in {"8", "bantuan", "help", "menu", "?"}:
                 print(HELP_TEXT)
             else:
-                self._bot("Pilihan tidak valid. Masukkan angka 1-9 sesuai menu.")
+                self._bot("Pilihan tidak valid. Masukkan angka 1-10 sesuai menu.")
+
+
+def find_relevant_sop(query: str) -> Optional[Dict[str, object]]:
+    """Mencari entitas SOP yang cocok dengan kueri bebas (Milestone 1 helper)."""
+    sop_id = detect_category(query)
+    if not sop_id:
+        hits = find_sop(query)
+        if hits:
+            sop_id = hits[0]
+    if not sop_id or sop_id not in SOP_KB:
+        return None
+    sop = SOP_KB[sop_id]
+    return {
+        "id": sop_id,
+        "judul": sop["title"],
+        "kata_kunci": sop["keywords"],
+        "urgensi_default": sop["default_urgency"],
+        "sla": sop["sla"],
+        "ringkasan": " ".join(sop["procedure"][:2]),
+    }
+
+
+def generate_ticket_id(counter: itertools.count) -> str:
+    """Menghasilkan ID tiket berurutan."""
+    return f"TKT-{next(counter):03d}"
+
+
+def infer_default_urgency(
+    issue_type: str,
+    during_practicum: bool = False,
+    practicum_active: bool = False,
+    **kwargs,
+) -> str:
+    """Menginferensi urgensi berdasarkan SOP."""
+    sop_id = detect_category(issue_type)
+    if not sop_id:
+        return "rendah"
+    return classify_urgency(sop_id, practicum_active=(during_practicum or practicum_active))
+
+
+def is_duplicate(
+    active_tickets: Any,
+    location: Optional[str] = None,
+    issue_type: Optional[str] = None,
+) -> Optional[Any]:
+    """Mengecek apakah laporan duplikat pada lokasi dan kategori yang sama."""
+    if isinstance(active_tickets, str):
+        loc = active_tickets
+        iss = location
+        tickets = issue_type if isinstance(issue_type, list) else []
+    else:
+        tickets = active_tickets if isinstance(active_tickets, list) else []
+        loc = location
+        iss = issue_type
+
+    if not loc or not iss:
+        return None
+
+    cat = detect_category(iss)
+    for t in tickets:
+        t_loc = getattr(t, "location", None) or (t.get("location") if isinstance(t, dict) else None)
+        t_iss = (
+            getattr(t, "issue_type", None)
+            or getattr(t, "issue_description", None)
+            or (t.get("issue_type") if isinstance(t, dict) else None)
+        )
+        if t_loc == loc:
+            existing_cat = detect_category(str(t_iss))
+            if existing_cat and cat and existing_cat == cat:
+                return t
+            if str(t_iss).strip().lower() == iss.strip().lower():
+                return t
+    return None
 
 
 def main() -> None:

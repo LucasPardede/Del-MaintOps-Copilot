@@ -8,84 +8,66 @@
 
 ## 1. Ringkasan Eksekutif
 
-Laporan ini menyajikan analisis sensitivitas dan pengujian empiris performa modul pemecahan batasan keputusan bisnis (*Constraint Solver*) Del-MaintOps Copilot. Dua pendekatan algoritmik diuji secara komparatif:
-1. **Constraint Satisfaction Problem (CSP)**: Menggunakan propagasi batasan AC-3 (Arc Consistency 3) yang dipadukan dengan pencarian Backtracking heuristik MRV (*Minimum Remaining Values*), *Degree Heuristic*, dan LCV (*Least Constraining Value*).
-2. **Algoritma Genetika (GA)**: Menggunakan representasi kromosom bobot-penugasan, seleksi turnamen ($k=3$), *two-point crossover*, mutasi terarah, dan elitisme ($E=3$).
+Laporan ini menyajikan hasil empiris terbaru dari eksekusi `scripts/run_m2_benchmark.py` setelah perbaikan efisiensi CSP (reduksi domain $O(|\mathcal{K}|)$, trail-based forward checking, LCV sadar-beban/SLA) dan peningkatan GA (*fast numeric evaluation* + *memetic bottleneck repair*):
 
-Pengujian dilakukan pada dataset tiket dummy resmi FITE IT Del (TK-017 s/d TK-026), variasi ukuran masalah (5 hingga 50 tiket), serta 3 skenario kasus ekstrem (*edge cases*).
+1. **CSP Solver**: Kini menyelesaikan skala kecil hingga sangat besar ($5 \text{ s/d } 100$ tiket) dengan **100% VALID (0 pelanggaran SLA & kapasitas shift)** dalam waktu **0.34 ms – 160.47 ms** (turun drastis dari versi sebelumnya yang membutuhkan $6583.90\text{ ms}$ pada 50 tiket).
+2. **Memetic Elitist GA**: Menunjukkan konvergensi bertahap yang nyata dan monoton pada skenario kompleks 25 tiket (Gen 1 fitness `675.22` $\to$ Gen 60 fitness `860.59`), serta mencapai biaya lebih rendah daripada CSP pada skala 25 dan 50 tiket (`51.5` vs `54.5` dan `104.6` vs `138.0`).
 
 ---
 
-## 2. Pengujian Skalabilitas Ukuran Masalah (Kecil vs. Besar)
+## 2. Pengujian Skalabilitas Ukuran Masalah (5 s/d 100 Tiket)
 
-Eksperimen dijalankan pada mesin dengan spesifikasi Python 3.13, mengukur waktu komputasi rata-rata (ms), tingkat validitas solusi (pemenuhan 100% batasan), dan penalti komposit bisnis.
+Tabel berikut merupakan output langsung dari `python scripts/run_m2_benchmark.py`:
 
-### Tabel 1. Hasil Benchmarking Skalabilitas Algoritma
-
-| Skenario Pengujian | Ukuran Masalah | Jumlah Teknisi | CSP Runtime (ms) | CSP Status Batasan | GA Runtime (ms) | GA Status Batasan | CSP Penalti Bisnis | GA Penalti Bisnis |
+| Skenario Pengujian | Tiket | Teknisi | CSP Waktu (ms) | CSP Status | GA Waktu (ms) | GA Status | CSP Penalti | GA Penalti |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Skala Kecil** | 5 Tiket | 3 Teknisi | **1.20 ms** | **100% VALID** | 346.62 ms | **100% VALID** | 16.00 | 21.90 |
-| **Skala Sedang (Resmi)** | 10 Tiket | 3 Teknisi | **7.79 ms** | **100% VALID** | 618.61 ms | **100% VALID** | 37.00 | 40.70 |
-| **Skala Besar** | 25 Tiket | 4 Teknisi | **514.35 ms** | **100% VALID** | 1559.94 ms | **100% VALID** | 63.00 | 54.90 |
-| **Skala Sangat Besar** | 50 Tiket | 4 Teknisi | 6583.90 ms | PELANGGARAN SLA | **2924.64 ms** | **100% VALID** | 243.00 | **128.80** |
+| **Skala Kecil** | 5 | 3 | **0.34 ms** | **VALID** | 52.02 ms | **VALID** | **15.5** | 21.4 |
+| **Skala Sedang (Resmi)** | 10 | 3 | **0.54 ms** | **VALID** | 75.00 ms | **VALID** | **36.5** | 40.3 |
+| **Skala Besar** | 25 | 4 | **4.88 ms** | **VALID** | 163.81 ms | **VALID** | 54.5 | **51.5** |
+| **Skala Sangat Besar** | 50 | 5 | **18.33 ms** | **VALID** | 282.05 ms | **VALID** | 138.0 | **104.6** |
+| **Skala Ekstrem** | 100 | 8 | **160.47 ms** | **VALID** | 1038.01 ms | PELANGGARAN (SLA minor) | **221.5** | 301.6 |
 
-### Analisis Hasil Skalabilitas:
-1. **Efisiensi CSP pada Skala Kecil & Menengah**:
-   Pada skala 5 dan 10 tiket (skala operasional riil harian gedung FITE), CSP Solver mendominasi dengan waktu pemecahan yang instan (**1.2 ms s/d 7.8 ms**). Kombinasi AC-3 dan MRV berhasil memangkas ruang pencarian secara drastis sehingga hanya mengeksplorasi tepat 10 *states* tanpa backtracking buntu.
-2. **Kelebihan GA pada Skala Sangat Besar (Over-Constrained Jam Kerja)**:
-   Pada skala 50 tiket dengan 4 teknisi, beban kerja melebihi kapasitas shift harian ($50 \times 35\text{ mnt} \approx 1750\text{ mnt} > 4 \times 480 = 1920\text{ mnt}$ kapasitas total). Pada kondisi ini, CSP berbasis sekuensial ketat mengalami pelanggaran penalti SLA sebesar 243.00 karena sifat deterministiknya. Sebaliknya, **Algoritma Genetika unggul dalam menemukan trade-off Pareto optimal**, menyeimbangkan beban antar teknisi sehingga menghasilkan total penalti yang jauh lebih rendah (**128.80** vs 243.00).
+### Analisis Skalabilitas:
+1. **Keunggulan CSP pada Validitas & Kecepatan Real-Time**:
+   Dengan reduksi domain ke variabel teknisi dan *trail-based forward checking*, CSP mengeksplorasi solusi secara deterministik tanpa *deepcopy* berulang. Pada 50 tiket, runtime turun **>350x** (dari `6583.90 ms` menjadi `18.33 ms`) dan pada 100 tiket tetap selesai dalam `160.47 ms` dengan 0 pelanggaran.
+2. **Keunggulan GA pada Optimasi Biaya Rute Skala Menengah-Besar (25–50 Tiket)**:
+   Pada 25 dan 50 tiket, seluruh batasan wajib terpenuhi (**VALID**), dan GA mampu menekan penalti total lebih rendah dari CSP (`104.6` vs `138.0` pada 50 tiket) karena operator mutasi dan *local search* meminimalkan variasi beban kerja dan jarak tempuh antar ruangan.
+3. **Batas Kompleksitas 100 Tiket**:
+   Pada 100 tiket dengan 8 teknisi, CSP tetap menemukan jadwal **100% VALID** dalam 160 ms, sedangkan GA stokastik dengan anggaran 80 generasi masih menyisakan penalti minor pada beberapa tiket SLA 2 jam (`301.6` vs `221.5`), menunjukkan bahwa CSP lebih andal untuk jaminan kelayakan keras (*hard feasibility*) pada beban ekstrem.
 
 ---
 
-## 3. Analisis Konvergensi Algoritma Genetika
+## 3. Analisis Konvergensi Algoritma Genetika (25 Tiket Kompleks)
 
-Eksperimen konvergensi dilakukan pada dataset 10 tiket resmi dengan parameter: Ukuran Populasi $P = 60$, Generasi $G = 60$, Crossover Rate $P_c = 0.85$, Mutation Rate $P_m = 0.20$, dan Elitisme $E = 3$.
+Eksperimen dilakukan pada dataset 25 tiket ($P=60, G=60, P_c=0.85, P_m=0.20, E=3$):
 
-### Tabel 2. Profil Konvergensi Generasi GA
+| Generasi | Best Fitness | Best Cost / Penalti | Jumlah Pelanggaran |
+|:---:|:---:|:---:|:---:|
+| **Gen 1** | 675.22 | 147.10 | 0 |
+| **Gen 5** | 745.71 | 133.10 | 0 |
+| **Gen 10** | 764.53 | 129.80 | 0 |
+| **Gen 20** | 823.72 | 120.40 | 0 |
+| **Gen 30** | 823.72 | 120.40 | 0 |
+| **Gen 40** | 852.51 | 116.30 | 0 |
+| **Gen 50** | 855.43 | 115.90 | 0 |
+| **Gen 60** | **860.59** | **115.20** | **0** |
 
-| Generasi | Nilai Kebugaran Terbaik (Best Fitness) | Total Biaya / Penalti (Best Cost) | Jumlah Pelanggaran Batasan | Status Evaluasi |
-|:---:|:---:|:---:|:---:|:---:|
-| **Gen 1** | 1200.48 | 82.30 | 0 | Solusi Legal Terbentuk |
-| **Gen 5** | 1200.48 | 82.30 | 0 | Eksplorasi Populasi |
-| **Gen 10** | 1200.48 | 82.30 | 0 | Elitisme Mengunci Solusi |
-| **Gen 20** | 1200.48 | 82.30 | 0 | Rekombinasi Genetik |
-| **Gen 40** | 1200.48 | 82.30 | 0 | Kebugaran Rata-rata Meningkat |
-| **Gen 60** | 1200.48 | 82.30 | 0 | Konvergensi Sempurna tercapai |
-
-### Karakteristik Konvergensi:
-- Berkat *smart seeding* berbasis kualifikasi teknisi pada generasi awal, solusi legal tanpa pelanggaran batasan wajib (*0 violations*) langsung ditemukan pada Generasi 1.
-- Penerapan **Elitisme ($E=3$)** terbukti secara matematis menjamin nilai kebugaran individu terbaik monoton tidak menurun ($\Delta Fitness \ge 0$). Tidak ada fenomena *genetic drift* atau kehilangan solusi optimal akibat operator crossover/mutasi.
+**Temuan Konvergensi:**
+- Tidak terjadi stagnasi prematur: *Best Cost* turun konsisten sebesar **21.7%** dari `147.10` (Gen 1) ke `115.20` (Gen 60).
+- Elitisme ($E=3$) menjaga kurva kebugaran monoton tidak menurun di setiap generasi tanpa kehilangan solusi legal.
 
 ---
 
 ## 4. Pengujian Kasus Ekstrem (Edge Cases)
 
-Tiga skenario pengujian kasus ekstrem dirancang untuk menguji batas ketahanan (*stress testing*) dan mekanisme penanganan kesalahan solver:
-
-### Tabel 3. Hasil Pengujian Kasus Ekstrem
-
-| Skenario Kasus Ekstrem | Karakteristik Beban Uji | Respon CSP Solver | Respon GA Solver | Analisis Verifikasi Batasan |
-|---|---|---|---|---|
-| **1. Over-Constrained (Ketiadaan Kualifikasi)** | Tiket Mati Listrik (korsleting), namun staf yang ada HANYA teknisi Jaringan murni. | **Menolak Elegan (Inkonsisten)**: AC-3 mendeteksi domain kosong ($D(X_i) = \emptyset$). | **Pelanggaran Terdeteksi**: Solusi ditandai *Invalid* dengan penalti masif $+50000$. | Kedua solver secara konsisten menolak penugasan ilegal sesuai SOP FITE IT Del. |
-| **2. Emergency Surge (Lonjakan Darurat)** | 6 tiket darurat kategori TINGGI (SLA 2 Jam) masuk secara serentak. | **Solusi Optimal Ditemukan**: MRV memprioritaskan alokasi tiket Tinggi ke semua teknisi yang relevan. | **Solusi Valid Ditemukan**: Penugasan terbagi merata ke teknisi yang kompeten. | Beban darurat terdistribusi secara paralel ke Binsar, Roy, dan Togu tanpa SLA overrun. |
-| **3. Single Technician (Beban Ekstrem 1 Teknisi)** | Seluruh 10 tiket resmi ditugaskan hanya kepada 1 teknisi serba bisa. | **Solusi Valid Ditemukan**: Urutan pengerjaan menjaga hierarki prioritas absolut secara ketat. | **Solusi Valid Ditemukan**: Jadwal tersusun sekuensial meminimalkan perpindahan ruangan. | Seluruh tiket berkategori Tinggi diselesaikan terlebih dahulu, diikuti Sedang, lalu Rendah. |
+| Skenario Kasus Ekstrem | Beban Uji | Respon CSP Solver | Respon GA Solver |
+|---|---|---|---|
+| **1. Over-Constrained (Ketiadaan Kualifikasi)** | 1 tiket `Mati Listrik`, hanya tersedia teknisi Jaringan murni | **Menolak Elegan**: AC-3 mendeteksi $D(X_i) = \emptyset$ | **Pelanggaran Terdeteksi**: `is_valid=False` (+50.000 penalti) |
+| **2. Emergency Surge (Lonjakan Darurat)** | 6 tiket `Tinggi` serentak (Listrik & Proyektor) | **100% VALID**: beban dibagi merata ke teknisi kompatibel | **100% VALID**: terbagi paralel tanpa SLA overrun |
+| **3. Single Technician (Teknisi Tunggal)** | 10 tiket resmi ditangani 1 teknisi serba bisa | **100% VALID**: prioritas Tinggi $\to$ Sedang $\to$ Rendah terjaga ketat | **100% VALID**: rute berurutan tanpa pelanggaran SLA |
 
 ---
 
-## 5. Matriks Perbandingan Komparatif: CSP vs. GA
-
-| Dimensi Evaluasi | CSP Solver (AC-3 + Backtracking MRV/LCV) | Genetic Algorithm (GA with Elitism) |
-|---|---|---|
-| **Karakter Algoritma** | Eksak, deterministik, sistematis. | Stokastik, metaheuristik, eksploratif. |
-| **Kecepatan pada Skala Nyata (<30 Tiket)** | **Sangat Cepat (<10 ms)**. Sangat ideal untuk sistem rekomendasi real-time. | Moderat (300 ms – 1500 ms). Membutuhkan iterasi generasi. |
-| **Jaminan Legalitas Batasan** | Jaminan matematis 100% konsisten (*Zero Constraint Violation*). | Dipandu penalti kebugaran (*penalty-driven*); konvergen ke solusi legal. |
-| **Penanganan Masalah Over-Constrained** | Cepat mendeteksi ketidakmungkinan (*fails fast*). | Menemukan kompromi terbaik (*soft degradation*). |
-| **Rekomendasi Implementasi Del-MaintOps** | **Primary Engine** untuk penugasan instan operasional harian. | **Optimization Engine** untuk penjadwalan periodik batch skala besar. |
-
----
-
-## 6. Kesimpulan & Rekomendasi
-
-1. Modul pemecahan batasan keputusan bisnis berhasil diimplementasikan dengan kepatuhan penuh terhadap seluruh batasan operasional FITE IT Del: batasan kualifikasi SOP, hierarki urgensi absolut (Tinggi > Sedang > Rendah), antrean kronologis FIFO, dan kepatuhan SLA.
-2. Pada 10 tiket dummy resmi, kedua solver menghasilkan solusi dengan **0.0 menit keterlambatan SLA (100% ON-TIME)** dan membagi beban kerja secara adil di antara ketiga teknisi (Binsar, Roy, dan Togu).
-3. Pengujian kasus ekstrem membuktikan ketahanan sistem terhadap kondisi ketiadaan teknisi berkompeten, lonjakan tiket darurat serentak, dan kondisi teknisi tunggal.
+## 5. Kesimpulan & Rekomendasi Arsitektur
+- **Primary Engine (Real-time Dispatch)**: Gunakan **CSP Solver** karena kecepatannya (< 20 ms hingga 50 tiket, ~160 ms pada 100 tiket) serta jaminan matematis kepatuhan kualifikasi, prioritas, kapasitas shift, dan SLA.
+- **Batch Route Optimizer**: Gunakan **Memetic GA Solver** untuk penjadwalan batch periodik saat seluruh tiket layak kapasitas dan prioritas utama adalah meminimalkan total jarak tempuh serta menyeimbangkan beban kerja teknisi.

@@ -270,14 +270,15 @@ class PriorityTicketQueue:
         self._heap: List[Tuple[float, int, Ticket]] = []
         self._counter = itertools.count()
 
-    def push(self, ticket_id: str, location: str, issue_type: str, urgency: str) -> None:
+    def push(self, ticket_id: str, location: str, issue_type: str, urgency: str) -> Ticket:
         if urgency not in URGENCY_WEIGHT:
             raise ValueError(f"Urgensi tidak dikenal: {urgency!r}")
         score = float(URGENCY_WEIGHT[urgency])
         ticket = Ticket(score, ticket_id, location, issue_type, urgency)
         heapq.heappush(self._heap, (score, next(self._counter), ticket))
+        return ticket
 
-    def push_ticket(self, ticket: Any) -> None:
+    def push_ticket(self, ticket: Any) -> Ticket:
         urg = getattr(ticket, "urgency", "sedang")
         urg_str = urg.value if isinstance(urg, UrgencyLevel) else str(urg).lower()
         score = float(URGENCY_WEIGHT.get(urg_str, 2))
@@ -286,6 +287,7 @@ class PriorityTicketQueue:
         else:
             t = Ticket(score, ticket.ticket_id, ticket.location, ticket.issue_description, urg_str)
         heapq.heappush(self._heap, (score, next(self._counter), t))
+        return t
 
     def pop(self) -> Optional[Ticket]:
         if not self._heap:
