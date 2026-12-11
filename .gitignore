@@ -21,6 +21,7 @@ uv.lock.bak
 # ChromaDB / data (milestone lanjutan)
 chroma_db*/
 *.sqlite3
+data/*.db
 
 # Testing & coverage
 .pytest_cache/

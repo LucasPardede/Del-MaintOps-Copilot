@@ -171,3 +171,67 @@ uv run python scripts/chunking_experiment.py
 | **AI Architect & Solver Engineer** | **Lucas Pardede** (`12S24015`) | Formulasi ruang keadaan M1, CSP AC-3/MAC & GA M2, Vector Store ChromaDB & pemilihan model M3 |
 | **Data Modeler & Knowledge Engineer** | **Ika Maria Manurung** (`12S24021`) | Domain models, graf FITE, SOP knowledge base, kurasi 15 korpus & word-aware chunking |
 | **QA, Sensitivity & Interface Lead** | **Geralda Natali Gultom** (`12S24051`) | Pengujian otomatis `pytest`, benchmark sensitivitas M2, benchmark `Hit@k`/OOD M3 & CLI terpadu |
+
+## Milestone 4 — ReAct Agent + RAG + MCP
+
+### Persiapan environment
+
+Gunakan Python yang didukung proyek dan `uv`:
+
+```bash
+uv sync --extra dev
+```
+
+Dependency runtime Milestone 4 tercantum di `pyproject.toml` (`google-genai`, `mcp`, `python-dotenv`, `chromadb`, dan `sentence-transformers`) dan versinya dikunci di `uv.lock`. Jika menambahkan paket secara manual, gunakan:
+
+```bash
+uv add "google-genai>=2.33.0" "mcp>=1.9.0,<2" python-dotenv chromadb "sentence-transformers>=3.0.0" pydantic
+```
+
+`pydantic` juga merupakan dependency transitif dari MCP, tetapi dapat ditambahkan langsung jika kode proyek mengimpor API Pydantic secara langsung. `uv add` memperbarui `pyproject.toml` dan `uv.lock`.
+
+Buat `.env` di root proyek (jangan commit file ini):
+
+```dotenv
+GEMINI_API_KEY=isi_api_key_anda
+# Opsional:
+# GEMINI_MODEL=gemini-2.5-flash
+# MAINTOPS_DB_PATH=data/maintops.db
+# MAINTOPS_CHROMA_DIR=chroma_db
+```
+
+`.gitignore` mengabaikan `.env`, `.env.local`, basis data SQLite lokal, dan `chroma_db*/`. Jangan menyimpan API key di source control.
+
+### Bangun knowledge index
+
+Jika ChromaDB belum berisi indeks SOP, bangun dari korpus internal:
+
+```bash
+uv run python scripts/build_index.py --reset
+```
+
+### Jalankan agen CLI
+
+Percakapan interaktif mempertahankan konteks multi-giliran. Ketik `/trace` untuk mengaktifkan atau mematikan ringkasan langkah ReAct yang menampilkan thought ringkas, nama dan argumen alat, observation, koreksi diri, dan sitasi yang sudah diverifikasi:
+
+```bash
+uv run python src/copilot_cli.py --interactive
+```
+
+Satu pertanyaan dengan trace:
+
+```bash
+uv run python src/copilot_cli.py --query "Cek status TK-020 dan langkah K3 penanganannya" --trace
+```
+
+Alias entry point root juga tersedia: `uv run python agent_core.py --interactive`.
+
+### Jalankan MCP server secara terpisah
+
+Server FastMCP menggunakan transport stdio ketika diluncurkan oleh agen, jadi biasanya tidak perlu dijalankan di terminal terpisah. Untuk inspeksi/manual client MCP:
+
+```bash
+uv run python mcp_server.py
+```
+
+Proses ini menunggu pesan MCP melalui stdin/stdout. Jangan mengetik pertanyaan biasa ke terminal server. Tutup dengan `Ctrl+C`; agen CLI mengelola lifecycle server MCP otomatis.
