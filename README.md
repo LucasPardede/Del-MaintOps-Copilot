@@ -150,8 +150,8 @@ pytest -v
 | Komponen | Penanggung Jawab | Capaian Kunci |
 |---|---|---|
 | **AI Architect & Solver Engineer** | **Lucas Pardede** (12S24015) | Formulasi matematis formal CSP & GA, implementasi AC-3, Backtracking MRV/LCV, GA Elitisme |
-| **Data Modeler & Knowledge Engineer** | **Ika Maria Manurung** (12S24021) | Models domain, graf kanonikal FITE Lt. 1 & 2, distance matrix O(1), pemetaan SOP |
-| **QA, Sensitivity & Interface Lead** | **Geralda Natali Gultom** (12S24051) | Skenario kasus ekstrem, benchmarking sensitivitas, CLI interaktif terpadu, laporan gabungan |
+| **Data Modeler Knowledge Engineer & QS Lead** | **Geralda Natali Gultom** (12S24051) | Models domain, graf kanonikal FITE Lt. 1 & 2, distance matrix O(1), pemetaan SOP |
+| **Integration & User Interface Lead** | **Ika Maria Manurung** (12S24021) | Skenario kasus ekstrem, benchmarking sensitivitas, CLI interaktif terpadu, laporan gabungan |
 
 - **Tag Rilis Repositori**: `v0.2-milestone2`
 - **Laporan Dokumen Terpadu**: [`Grup01-Tugas02-Terpadu.docx`](file:///Grup01-Tugas02-Terpadu.docx) (menggabungkan Milestone 1 dan Milestone 2 secara utuh).
