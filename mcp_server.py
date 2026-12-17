@@ -1,9 +1,4 @@
-"""
-Del-MaintOps Copilot - Root Entry Point (mcp_server.py)
--------------------------------------------------------
-Pintu masuk eksekusi FastMCP Server langsung dari root repositori:
-    uv run python mcp_server.py
-"""
+"""Compatibility entry point for the canonical FastMCP server in ``src``."""
 
 from __future__ import annotations
 
@@ -15,35 +10,31 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from agent.mcp_server import (  # noqa: E402
-    assign_technician_to_ticket,
-    calculate_optimal_route,
-    check_spare_part_inventory,
-    configure_server,
+from src.mcp_server import (  # noqa: E402
+    FacilityOpsStore,
+    calculate_sla_and_route,
+    check_ticket_status,
+    check_technician_and_equipment,
     create_maintenance_ticket,
-    get_ticket_status,
-    main,
+    get_ops_store,
     mcp,
-    optimize_technician_schedule,
-    reset_server_instances,
-    search_sop_knowledge,
+    optimize_maintenance_schedule,
+    set_ops_store,
     update_ticket_status,
 )
 
 __all__ = [
-    "assign_technician_to_ticket",
-    "calculate_optimal_route",
-    "check_spare_part_inventory",
-    "configure_server",
+    "FacilityOpsStore",
+    "calculate_sla_and_route",
+    "check_ticket_status",
+    "check_technician_and_equipment",
     "create_maintenance_ticket",
-    "get_ticket_status",
-    "main",
+    "get_ops_store",
     "mcp",
-    "optimize_technician_schedule",
-    "reset_server_instances",
-    "search_sop_knowledge",
+    "optimize_maintenance_schedule",
+    "set_ops_store",
     "update_ticket_status",
 ]
 
 if __name__ == "__main__":
-    main()
+    mcp.run()

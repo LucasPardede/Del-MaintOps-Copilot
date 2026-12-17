@@ -16,6 +16,7 @@ Pemilik: Lucas Pardede (12S24015) — AI Architect & Model Lead
 from __future__ import annotations
 
 import asyncio
+import argparse
 import json
 import logging
 import os
@@ -727,3 +728,37 @@ class DelMaintOpsAgent:
     ) -> AgentResult:
         """Wrapper sinkron untuk menjalankan siklus ReAct Agent."""
         return asyncio.run(self.arun(user_query=user_query, history=history))
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    """CLI untuk agen kanonik Del-MaintOps."""
+    parser = argparse.ArgumentParser(description="Del-MaintOps Copilot ReAct Agent")
+    parser.add_argument("--query", "-q", help="Kueri tunggal untuk agen.")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Model Gemini.")
+    parser.add_argument("--trace", action="store_true", help="Tampilkan jejak Thought-Action-Observation.")
+    parser.add_argument("--interactive", "-i", action="store_true", help="Mode percakapan interaktif.")
+    args = parser.parse_args(argv)
+    agent = DelMaintOpsAgent(model=args.model)
+
+    if args.query:
+        result = agent.run(args.query)
+        print(result.format_thought_trace() if args.trace else result.final_answer)
+        return
+
+    print(f"Del-MaintOps Copilot (Model: {agent.model}) — ketik 'exit' untuk keluar.")
+    show_trace = args.trace
+    while True:
+        user_input = input("\nAnda> ").strip()
+        if user_input.lower() in {"exit", "quit", "keluar"}:
+            break
+        if user_input == "/trace":
+            show_trace = not show_trace
+            continue
+        if not user_input:
+            continue
+        result = agent.run(user_input)
+        print(result.format_thought_trace() if show_trace else f"\nCopilot> {result.final_answer}")
+
+
+if __name__ == "__main__":
+    main()
