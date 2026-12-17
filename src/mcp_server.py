@@ -22,6 +22,7 @@ Pemilik: Lucas Pardede (12S24015) — AI Architect & Model Lead
 from __future__ import annotations
 
 import logging
+import re
 import sqlite3
 import sys
 import threading
@@ -115,14 +116,14 @@ EQUIPMENT_INVENTORY: List[Dict[str, Any]] = [
 # ---------------------------------------------------------------------------
 
 def _ok(data: Dict[str, Any]) -> Dict[str, Any]:
-    return {"ok": True, "data": data, "error": None}
+    return {"ok": True, "data": data}
 
 
 def _err(code: str, message: str, hint: Optional[str] = None) -> Dict[str, Any]:
-    err_obj: Dict[str, Any] = {"code": code, "message": message}
-    if hint:
-        err_obj["hint"] = hint
-    return {"ok": False, "data": None, "error": err_obj}
+    return {
+        "ok": False,
+        "error": {"code": code, "message": message, "hint": hint or "Periksa argumen dan coba kembali."},
+    }
 
 
 def _resolve_location(raw: str) -> Optional[str]:
@@ -171,6 +172,8 @@ class CheckTicketInput(BaseModel):
         s = v.strip().upper()
         if not s:
             raise ValueError("ticket_id tidak boleh berupa string kosong.")
+        if not re.fullmatch(r"(?:TK|TKT)-\d{3}", s):
+            raise ValueError("Format ticket_id harus TK-000 atau TKT-000.")
         return s
 
 
@@ -182,6 +185,11 @@ class CreateTicketInput(BaseModel):
     issue_description: str = Field(..., min_length=5, max_length=500, description="Deskripsi gejala kerusakan.")
     practicum_active: bool = Field(default=False, description="True jika sedang berlangsung praktikum/ujian aktif.")
     safety_hazard: bool = Field(default=False, description="True jika ada risiko keselamatan/korsleting mendesak.")
+
+    @field_validator("location", "facility", "issue_description", mode="before")
+    @classmethod
+    def _strip_required_text(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class UpdateTicketInput(BaseModel):
@@ -200,12 +208,20 @@ class UpdateTicketInput(BaseModel):
     @field_validator("ticket_id")
     @classmethod
     def _norm_tid(cls, v: str) -> str:
-        return v.strip().upper()
+        normalized = v.strip().upper()
+        if not re.fullmatch(r"(?:TK|TKT)-\d{3}", normalized):
+            raise ValueError("Format ticket_id harus TK-000 atau TKT-000.")
+        return normalized
 
     @field_validator("technician_id")
     @classmethod
     def _norm_tech(cls, v: Optional[str]) -> Optional[str]:
-        return v.strip().upper() if v is not None and v.strip() else None
+        if v is None or not v.strip():
+            return None
+        normalized = v.strip().upper()
+        if not re.fullmatch(r"TECH-\d{2}", normalized):
+            raise ValueError("Format technician_id harus TECH-00.")
+        return normalized
 
 
 class CheckTechEquipmentInput(BaseModel):
@@ -220,6 +236,11 @@ class CheckTechEquipmentInput(BaseModel):
         description="Kata kunci pencarian perangkat cadangan di gudang IT (mis. 'proyektor', 'hdmi', 'keyboard').",
     )
 
+    @field_validator("skill_filter", "equipment_query", mode="before")
+    @classmethod
+    def _normalize_optional_text(cls, value: Any) -> Any:
+        return value.strip() or None if isinstance(value, str) else value
+
 
 class CalculateSLARouteInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -230,6 +251,11 @@ class CalculateSLARouteInput(BaseModel):
         default="sedang",
         description="Tingkat urgensi tiket ('kritis', 'tinggi', 'sedang', 'rendah').",
     )
+
+    @field_validator("origin", "destination", mode="before")
+    @classmethod
+    def _strip_location(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("urgency", mode="before")
     @classmethod
@@ -574,9 +600,9 @@ def check_ticket_status(
                 hint=f"Tiket yang tersedia: {', '.join(store.all_ticket_ids())}.",
             )
         return _ok({"count": len(tickets), "tickets": tickets})
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Gagal pada check_ticket_status")
-        return _err("INTERNAL_ERROR", f"Terjadi kesalahan internal saat memeriksa tiket: {exc}")
+        return _err("INTERNAL_ERROR", "Terjadi kesalahan internal saat memeriksa tiket.")
 
 
 @mcp.tool()
@@ -674,9 +700,9 @@ def create_maintenance_ticket(
             "recommended_route_from_posko": route_path,
             "estimated_travel_minutes": route_cost,
         })
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Gagal pada create_maintenance_ticket")
-        return _err("INTERNAL_ERROR", f"Gagal membuat tiket baru: {exc}")
+        return _err("INTERNAL_ERROR", "Gagal membuat tiket baru karena kesalahan internal.")
 
 
 @mcp.tool()
@@ -752,9 +778,9 @@ def update_ticket_status(
             resolution_note=args.resolution_note.strip(),
         )
         return _ok({"previous_status": cur_status, "ticket": updated})
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Gagal pada update_ticket_status")
-        return _err("INTERNAL_ERROR", f"Gagal memperbarui tiket: {exc}")
+        return _err("INTERNAL_ERROR", "Gagal memperbarui tiket karena kesalahan internal.")
 
 
 @mcp.tool()
@@ -817,9 +843,9 @@ def check_technician_and_equipment(
             ]
 
         return _ok({"technicians": tech_rows, "spare_equipment": eq_rows})
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Gagal pada check_technician_and_equipment")
-        return _err("INTERNAL_ERROR", f"Gagal memeriksa teknisi/inventaris: {exc}")
+        return _err("INTERNAL_ERROR", "Gagal memeriksa teknisi/inventaris karena kesalahan internal.")
 
 
 @mcp.tool()
@@ -871,9 +897,9 @@ def calculate_sla_and_route(
             "estimated_arrival": (now + timedelta(minutes=int(astar_cost))).isoformat(timespec="minutes"),
             "sla_deadline_from_now": deadline.isoformat(timespec="minutes"),
         })
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Gagal pada calculate_sla_and_route")
-        return _err("INTERNAL_ERROR", f"Gagal menghitung rute/SLA: {exc}")
+        return _err("INTERNAL_ERROR", "Gagal menghitung rute/SLA karena kesalahan internal.")
 
 
 @mcp.tool()
@@ -926,9 +952,41 @@ def optimize_maintenance_schedule(algorithm: str = "csp") -> Dict[str, Any]:
                 for a in sol.assignments
             ],
         })
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         logger.exception("Gagal pada optimize_maintenance_schedule")
-        return _err("INTERNAL_ERROR", f"Gagal mengoptimalkan jadwal: {exc}")
+        return _err("INTERNAL_ERROR", "Gagal mengoptimalkan jadwal karena kesalahan internal.")
+
+
+def _enforce_strict_fastmcp_input_schemas() -> None:
+    """Make FastMCP's generated argument models reject undeclared properties.
+
+    FastMCP builds an argument model from each Python signature and defaults it to
+    ``extra='ignore'``. That would silently drop hallucinated tool arguments before
+    our explicit Pydantic input models can validate them.
+    """
+    for tool in mcp._tool_manager.list_tools():
+        argument_model = tool.fn_metadata.arg_model
+        argument_model.model_config = {**argument_model.model_config, "extra": "forbid"}
+        argument_model.model_rebuild(force=True)
+        tool.parameters = argument_model.model_json_schema(by_alias=True)
+
+        original_validate = tool.fn_metadata.call_fn_with_arg_validation
+
+        async def validate_and_call(fn, fn_is_async, arguments, injected, *, _original=original_validate):
+            try:
+                return await _original(fn, fn_is_async, arguments, injected)
+            except ValidationError as exc:
+                first_error = exc.errors(include_input=False)[0]["msg"]
+                return _err(
+                    "VALIDATION_ERROR",
+                    f"Argumen tool tidak valid: {first_error}",
+                    hint="Periksa nama properti, tipe, format, dan nilai argumen.",
+                )
+
+        object.__setattr__(tool.fn_metadata, "call_fn_with_arg_validation", validate_and_call)
+
+
+_enforce_strict_fastmcp_input_schemas()
 
 
 if __name__ == "__main__":

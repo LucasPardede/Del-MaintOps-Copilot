@@ -42,8 +42,24 @@ def _call(name: str, args: dict) -> dict:
                     return structured["result"]
                 return structured
             if res.content:
+                if res.isError:
+                    return {
+                        "ok": False,
+                        "error": {
+                            "code": "MCP_TOOL_ERROR",
+                            "message": "FastMCP mengembalikan kegagalan protokol yang tidak tertangani.",
+                            "hint": "Periksa validasi input pada server.",
+                        },
+                    }
                 return json.loads(res.content[0].text)
-            return {"ok": False, "is_error": res.isError}
+            return {
+                "ok": False,
+                "error": {
+                    "code": "MCP_TOOL_ERROR",
+                    "message": "FastMCP mengembalikan kegagalan protokol yang tidak tertangani.",
+                    "hint": "Periksa validasi input pada server.",
+                },
+            }
 
     return asyncio.run(_run())
 
@@ -52,9 +68,10 @@ def test_mcp_exposes_all_six_tools():
     async def _list():
         async with create_connected_server_and_client_session(mcp._mcp_server) as client:
             res = await client.list_tools()
-            return [t.name for t in res.tools]
+            return {t.name: t.inputSchema for t in res.tools}
 
-    names = set(asyncio.run(_list()))
+    schemas = asyncio.run(_list())
+    names = set(schemas)
     expected = {
         "check_ticket_status",
         "create_maintenance_ticket",
@@ -64,6 +81,7 @@ def test_mcp_exposes_all_six_tools():
         "optimize_maintenance_schedule",
     }
     assert expected <= names
+    assert all(schemas[name].get("additionalProperties") is False for name in expected)
 
 
 def test_check_ticket_status_valid_and_not_found():
@@ -171,3 +189,57 @@ def test_check_technicians_equipment_route_and_schedule():
     assert sched_res["ok"] is True
     assert sched_res["data"]["is_valid"] is True
     assert sched_res["data"]["ticket_count"] == 10
+
+
+def test_tools_reject_hallucinated_arguments_and_malformed_values():
+    # FastMCP schema validation rejects undeclared properties before tool execution.
+    extra_arg = _call("check_ticket_status", {"ticket_id": "TK-020", "invented_filter": "all"})
+    assert extra_arg["ok"] is False
+    assert extra_arg["error"]["code"] == "VALIDATION_ERROR"
+    assert set(extra_arg["error"]) == {"code", "message", "hint"}
+
+    invalid_ticket_id = _call("check_ticket_status", {"ticket_id": "TICKET-20"})
+    assert invalid_ticket_id["ok"] is False
+    assert invalid_ticket_id["error"]["code"] == "VALIDATION_ERROR"
+
+    blank_ticket_id = _call("check_ticket_status", {"ticket_id": "   "})
+    assert blank_ticket_id["ok"] is False
+    assert blank_ticket_id["error"]["code"] == "VALIDATION_ERROR"
+
+    blank_description = _call(
+        "create_maintenance_ticket",
+        {"location": "Labkom 715", "facility": "Proyektor", "issue_description": "    "},
+    )
+    assert blank_description["ok"] is False
+    assert blank_description["error"]["code"] == "VALIDATION_ERROR"
+
+    malformed_route = _call(
+        "calculate_sla_and_route",
+        {"destination": "", "urgency": "segera"},
+    )
+    assert malformed_route["ok"] is False
+    assert malformed_route["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_all_tool_payloads_use_consistent_success_and_error_envelopes():
+    success = _call("check_ticket_status", {})
+    assert success["ok"] is True
+    assert set(success) == {"ok", "data"}
+
+    errors = [
+        _call("check_ticket_status", {"ticket_id": "TK-999"}),
+        _call("create_maintenance_ticket", {
+            "location": "Ruang Asing",
+            "facility": "Proyektor",
+            "issue_description": "Proyektor tidak menyala.",
+        }),
+        _call("update_ticket_status", {"ticket_id": "TK-020", "new_status": "Reported"}),
+        _call("check_technician_and_equipment", {"skill_filter": 42}),
+        _call("calculate_sla_and_route", {"destination": "Ruang Asing"}),
+        _call("optimize_maintenance_schedule", {"algorithm": "quantum"}),
+    ]
+    for result in errors:
+        assert result["ok"] is False
+        assert set(result) == {"ok", "error"}
+        assert set(result["error"]) == {"code", "message", "hint"}
+        assert "Traceback" not in result["error"]["message"]
