@@ -1,4 +1,4 @@
-# Hasil Eksekusi QA Runner ReAct (LIVE Gemini 2.5 Flash)
+# Hasil Eksekusi QA Runner ReAct (LIVE Gemini 3.5 Flash Lite)
 
 - Model: `gemini-3.5-flash-lite`
 - Timestamp: `2026-12-17 13:44:32 +0700`

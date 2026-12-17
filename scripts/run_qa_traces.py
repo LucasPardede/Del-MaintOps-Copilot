@@ -230,7 +230,11 @@ def _make_mock_clients():
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Jalankan 5 skenario uji QA ReAct Agent.")
-    parser.add_argument("--live", action="store_true", help="Gunakan Google Gemini 2.5 Flash asli via GEMINI_API_KEY.")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Gunakan Google GenAI via GEMINI_API_KEY dan model GEMINI_MODEL (default gemini-3.5-flash-lite).",
+    )
     parser.add_argument("--mock", action="store_true", help="Gunakan LLM skrip deterministik dengan FastMCP & ChromaDB asli.")
     parser.add_argument("--output", type=str, default="", help="Jika diisi, simpan trace ke file Markdown.")
     args = parser.parse_args()
@@ -257,8 +261,9 @@ def main() -> None:
         try:
             mock_llms = None if use_live else _make_mock_clients()
 
+            mode_label = f"LIVE {LIVE_MODEL}" if use_live else "Deterministik FastMCP + ChromaDB"
             sections = [
-                f"# Hasil Eksekusi QA Runner ReAct ({'LIVE Gemini 2.5 Flash' if use_live else 'Deterministik FastMCP + ChromaDB'})\n",
+                f"# Hasil Eksekusi QA Runner ReAct ({mode_label})\n",
                 f"- Model: `{LIVE_MODEL if use_live else 'mock deterministic'}`",
                 f"- Timestamp: `{time.strftime('%Y-%m-%d %H:%M:%S %z')}`",
                 f"- Live retry policy: `{MAX_RETRY_ATTEMPTS} attempts, exponential backoff, retry on network/408/425/429/5xx`" if use_live else "- Live retry policy: not used",
