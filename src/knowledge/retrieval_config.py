@@ -11,6 +11,8 @@ Pemilik: Lucas Pardede (12S24015)
 
 from __future__ import annotations
 
+import re
+
 # ---------------------------------------------------------------------------
 # Penyimpanan ChromaDB
 # ---------------------------------------------------------------------------
@@ -53,6 +55,26 @@ DEFAULT_TOP_K: int = 3
 OOD_SIMILARITY_THRESHOLD: float = 0.35
 """Ambang batas similarity minimum. Kueri dengan top_similarity di bawah
 nilai ini dianggap out-of-domain (OOD) dan ditolak.
-Terkalibrasi empiris melalui scripts/benchmark_retrieval.py (Precision=1.000,
-Recall=0.750, FRR=0.000, F1=0.857)."""
+Diterapkan bersama guard intent deterministik untuk intent non-fasilitas."""
+
+# Domain non-fasilitas yang kerap mendapat similarity tinggi karena konteks kampus
+# atau polisemi kata "tiket". Pola dibatasi ke intent spesifik agar kata umum seperti
+# "jadwal", "tiket", "nilai", atau "ruang" sendiri tidak memblokir kueri fasilitas.
+_OOD_INTENT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\b(?:krs|khs|ipk|beasiswa|ukt)\b", re.IGNORECASE), "urusan akademik/administrasi mahasiswa"),
+    (re.compile(r"\b(?:nilai akademik|nilai mata kuliah|transkrip nilai|jadwal kuliah|jadwal perkuliahan|batas pengisian krs|pengisian krs|daftar sidang|sidang tugas akhir|registrasi semester)\b", re.IGNORECASE), "urusan akademik/administrasi mahasiswa"),
+    (re.compile(r"\b(?:tiket\s+(?:pesawat|penerbangan|kereta|bus)|harga\s+tiket\s+(?:pesawat|kereta|bus)|pesawat\s+ke|penerbangan\s+ke|tiket\s+perjalanan|travel\s+(?:antar kota|antarkota)|perjalanan\s+wisata|hotel|bandara|liburan)\b", re.IGNORECASE), "perjalanan atau transportasi umum"),
+    (re.compile(r"\b(?:cuaca|prakiraan hujan|ramalan cuaca|suhu hari ini)\b", re.IGNORECASE), "informasi cuaca"),
+    (re.compile(r"\b(?:resep|kuliner|masakan|memasak|bahan makanan|restoran|makanan|rendang)\b", re.IGNORECASE), "kuliner"),
+    (re.compile(r"\b(?:jadwal pertandingan|liga inggris|skor pertandingan|hasil pertandingan)\b", re.IGNORECASE), "olahraga"),
+)
+
+
+def ood_intent_reason(query: str) -> str | None:
+    """Return a deterministic reason when query intent is clearly outside FITE ops."""
+    normalized = " ".join((query or "").split())
+    for pattern, reason in _OOD_INTENT_PATTERNS:
+        if pattern.search(normalized):
+            return reason
+    return None
 

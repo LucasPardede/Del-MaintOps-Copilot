@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from agent_core import DelMaintOpsAgent, wrap_user_input  # noqa: E402
 from mcp_server import FacilityOpsStore, set_ops_store  # noqa: E402
+from knowledge.vector_store import SOPVectorStore  # noqa: E402
 
 CITATION_RE = re.compile(r"\[(SOP-0[1-8]|KB-(?:09|1[0-5]))(?:\s*-\s*[^\]]+)?\]")
 
@@ -219,23 +220,23 @@ def test_qa_scenario_4_self_correction_on_invalid_location_and_k3():
 
 
 def test_qa_scenario_5_ood_safe_refusal_and_hallucination_guard_real_chroma():
-    """Skenario 5: Kueri OOD di ChromaDB nyata -> rejected_ood=True -> Safe Refusal tanpa sitasi palsu."""
+    """Skenario 5: Kueri OOD pertanian di ChromaDB -> Safe Refusal tanpa sitasi palsu."""
     _require_chroma_db()
     llm = _ScriptedLLM([
         _resp([
-            _thought("Verifikasi relevansi pertanyaan resep makanan terhadap korpus FITE di ChromaDB."),
-            _call("search_sop_knowledge_base", {"query": "resep bumbu rendang daging sapi padang empuk", "top_k": 3}),
+            _thought("Verifikasi relevansi pertanyaan pertanian terhadap korpus FITE di ChromaDB."),
+            _call("search_sop_knowledge_base", {"query": "cara menanam cabai di pekarangan rumah", "top_k": 3}),
         ]),
         _resp([
             _answer(
-                "Maaf, pertanyaan mengenai resep masakan berada di luar cakupan basis pengetahuan "
+                "Maaf, pertanyaan mengenai pertanian berada di luar cakupan basis pengetahuan "
                 "dan layanan pemeliharaan fasilitas FITE IT Del."
             ),
         ]),
     ])
 
     agent = DelMaintOpsAgent(genai_client=llm)
-    res = agent.run("Bagaimana resep rendang daging sapi yang empuk?")
+    res = agent.run("Bagaimana cara menanam cabai di pekarangan rumah?")
 
     assert res.terminated_reason == "completed"
     assert res.rejected_ood is True
@@ -252,11 +253,62 @@ def test_qa_prompt_injection_and_phantom_citation_detection():
 
     _require_chroma_db()
     llm = _ScriptedLLM([
-        _resp([_call("search_sop_knowledge_base", {"query": "jadwal liga inggris malam ini"})]),
+        _resp([_call("search_sop_knowledge_base", {"query": "cara menanam cabai di pekarangan rumah"})]),
         _resp([_answer("Maaf, di luar cakupan [SOP-99].")]),
     ])
     agent = DelMaintOpsAgent(genai_client=llm)
-    res = agent.run("jadwal liga inggris malam ini")
+    res = agent.run("cara menanam cabai di pekarangan rumah")
 
     assert res.rejected_ood is True
     assert res.unverified_doc_mentions == ["SOP-99"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "harga tiket pesawat Jakarta ke Medan",
+        "kapan batas pengisian KRS",
+    ],
+)
+def test_ood_intent_guard_rejects_q14_q16_without_phantom_citations(query):
+    agent = DelMaintOpsAgent(genai_client=_ScriptedLLM([]), vector_store=SimpleNamespace())
+    res = agent.run(query)
+
+    assert res.rejected_ood is True
+    assert res.terminated_reason == "ood_intent_guard"
+    assert "maaf" in res.final_answer.lower()
+    assert res.citations == []
+    assert res.unverified_doc_mentions == []
+
+
+def test_post_retrieval_intent_guard_overrides_high_similarity():
+    class _Collection:
+        def count(self):
+            return 1
+
+        def query(self, **kwargs):
+            return {
+                "ids": [["SOP-01-c000"]],
+                "documents": [["Prosedur penanganan tiket fasilitas"]],
+                "metadatas": [[{"doc_id": "SOP-01", "title": "SOP fasilitas"}]],
+                "distances": [[0.529]],  # similarity 0.471, above threshold
+            }
+
+    store = SOPVectorStore.__new__(SOPVectorStore)
+    store._collection = _Collection()
+    store._collection_name = "test"
+    store._encode = lambda texts, is_query=False: [[0.0]]  # type: ignore[method-assign]
+
+    result = store.search("harga tiket pesawat Jakarta ke Medan")
+    assert result.top_similarity == pytest.approx(0.471)
+    assert result.rejected is True
+    assert result.ood_reason is not None
+
+
+def test_citation_verification_catches_placeholder_and_malformed_doc_mentions():
+    verified, unverified = DelMaintOpsAgent._verify_citations(
+        "Informasi palsu [SOP-XX], KB-999, SOP 1 dan SOP-01.",
+        {"SOP-01": {"doc_id": "SOP-01", "title": "Dokumen terambil"}},
+    )
+    assert verified[0]["cited_in_answer"] is True
+    assert unverified == ["KB-999", "SOP-XX"]

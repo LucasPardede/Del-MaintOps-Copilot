@@ -40,7 +40,11 @@ _REPO_ROOT = _SRC_DIR.parent
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from knowledge.retrieval_config import DEFAULT_TOP_K, OOD_SIMILARITY_THRESHOLD  # noqa: E402
+from knowledge.retrieval_config import (  # noqa: E402
+    DEFAULT_TOP_K,
+    OOD_SIMILARITY_THRESHOLD,
+    ood_intent_reason,
+)
 from mcp_server import mcp as default_mcp_server  # noqa: E402
 
 load_dotenv(_REPO_ROOT / ".env", override=False)
@@ -48,7 +52,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 DEFAULT_MAX_ITERATIONS = 6
-_DOC_ID_RE = re.compile(r"\b(?:SOP-\d{2}|KB-\d{2})\b")
+_DOC_ID_RE = re.compile(r"\b(?P<kind>SOP|KB)[\s-]*(?P<number>\d{1,3}|XX)\b", re.IGNORECASE)
 
 SYSTEM_PROMPT = """Anda adalah **Del-MaintOps Copilot**, asisten AI resmi operasional pemeliharaan fasilitas Fakultas Informatika dan Teknik Elektro (FITE) Institut Teknologi Del.
 
@@ -62,7 +66,8 @@ Anda bekerja menggunakan siklus penalaran **ReAct (Thought -> Action -> Observat
 2. **GROUNDED GENERATION & SITASI WAJIB**:
    - Seluruh fakta prosedur SOP, aturan K3, angka SLA, status tiket, nama teknisi, dan rute WAJIB berasal secara ketat dari `Observation` alat pada sesi ini. DILARANG mengarang nomor tiket, isi SOP, atau hasil eksekusi.
    - Setiap jawaban yang merujuk informasi dari korpus SOP/KB WAJIB menyertakan sitasi eksplisit dalam format `[DOC_ID - Judul Dokumen]` (contoh: `[SOP-01 - Penanganan Proyektor/Infokus Rusak]`).
-   - Jika `search_sop_knowledge_base` mengembalikan `rejected_ood=True` (kemiripan di bawah ambang batas) atau informasi tidak tersedia di korpus/alat, lakukan **penolakan aman (safe refusal)** dengan sopan dan jelaskan cakupan layanan Del-MaintOps Copilot.
+   - Jika kueri berintent non-fasilitas, `search_sop_knowledge_base` mengembalikan `rejected_ood=True`, atau informasi tidak tersedia di korpus/alat, lakukan **penolakan aman (safe refusal)** dengan sopan dan jelaskan cakupan layanan Del-MaintOps Copilot.
+   - Pada kueri yang ditolak atau tidak didukung, jangan menebak atau menambahkan nomor/judul sitasi `[SOP-XX]` / `[KB-XX]`. Sitasi hanya boleh muncul jika ID dan judul persis didukung oleh hasil retrieval sesi ini.
 
 3. **SELF-CORRECTION SAAT GALAT ALAT**:
    - Jika hasil alat mengembalikan `ok=False`, baca `error.code`, `error.message`, dan `error.hint`. Perbaiki argumen lalu panggil ulang alat yang sesuai (misalnya memperbaiki nama ruangan FITE, ID tiket, atau memilih teknisi yang memenuhi syarat K3), atau laporkan kendala secara jujur jika memang melanggar aturan.
@@ -273,6 +278,22 @@ class DelMaintOpsAgent:
                 True,
             )
 
+        intent_reason = ood_intent_reason(query)
+        if intent_reason:
+            return (
+                {
+                    "ok": True,
+                    "found": False,
+                    "rejected_ood": True,
+                    "ood_reason": intent_reason,
+                    "message": (
+                        "Kueri berada di luar cakupan pemeliharaan fasilitas FITE "
+                        f"({intent_reason}). Berikan penolakan aman tanpa sitasi SOP/KB."
+                    ),
+                },
+                False,
+            )
+
         raw_top_k = args.get("top_k", DEFAULT_TOP_K)
         try:
             top_k = max(1, min(5, int(raw_top_k)))
@@ -313,17 +334,26 @@ class DelMaintOpsAgent:
                 True,
             )
 
-        if resp.rejected or not resp.results:
+        # Post-retrieval guard is authoritative: dense similarity cannot accept an
+        # explicit non-facility intent, even when lexical overlap is high.
+        intent_reason = getattr(resp, "ood_reason", None) or ood_intent_reason(query)
+        if resp.rejected or not resp.results or intent_reason:
             return (
                 {
                     "ok": True,
                     "found": False,
                     "rejected_ood": True,
+                    **({"ood_reason": intent_reason} if intent_reason else {}),
                     "top_similarity": round(float(resp.top_similarity), 4),
                     "threshold": float(resp.threshold),
                     "message": (
-                        "Kueri berada di luar cakupan basis pengetahuan SOP/kebijakan fasilitas FITE "
-                        "(kemiripan di bawah ambang relevansi). Lakukan penolakan aman secara santun."
+                        f"Kueri berada di luar cakupan pemeliharaan fasilitas FITE ({intent_reason}). "
+                        "Lakukan penolakan aman tanpa sitasi SOP/KB."
+                        if intent_reason
+                        else (
+                            "Kueri berada di luar cakupan basis pengetahuan SOP/kebijakan fasilitas FITE "
+                            "(kemiripan di bawah ambang relevansi). Lakukan penolakan aman secara santun."
+                        )
                     ),
                 },
                 False,
@@ -539,7 +569,13 @@ class DelMaintOpsAgent:
         retrieved_docs: Dict[str, Dict[str, Any]],
     ) -> Tuple[List[Dict[str, Any]], List[str]]:
         """Memverifikasi sitasi dokumen pada jawaban terhadap dokumen yang benar-benar diambil."""
-        mentioned_ids = set(_DOC_ID_RE.findall(answer_text))
+        mentioned_ids: set[str] = set()
+        for match in _DOC_ID_RE.finditer(answer_text):
+            kind = match.group("kind").upper()
+            number = match.group("number").upper()
+            if number.isdigit() and len(number) <= 2:
+                number = f"{int(number):02d}"
+            mentioned_ids.add(f"{kind}-{number}")
         verified: List[Dict[str, Any]] = []
         for doc_id, info in retrieved_docs.items():
             verified.append({**info, "cited_in_answer": doc_id in mentioned_ids})
@@ -559,6 +595,20 @@ class DelMaintOpsAgent:
                 query="",
                 final_answer="Pertanyaan tidak boleh kosong. Silakan sampaikan keluhan atau pertanyaan seputar fasilitas FITE IT Del.",
                 terminated_reason="empty_query",
+                total_latency_ms=(time.perf_counter() - t_start) * 1000,
+            )
+
+        intent_reason = ood_intent_reason(query_clean)
+        if intent_reason:
+            return AgentResult(
+                query=query_clean,
+                final_answer=(
+                    "Maaf, pertanyaan ini berkaitan dengan "
+                    f"{intent_reason}, di luar cakupan Del-MaintOps Copilot. "
+                    "Saya membantu pertanyaan dan laporan pemeliharaan fasilitas FITE IT Del."
+                ),
+                rejected_ood=True,
+                terminated_reason="ood_intent_guard",
                 total_latency_ms=(time.perf_counter() - t_start) * 1000,
             )
 

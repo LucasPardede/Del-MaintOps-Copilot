@@ -2,7 +2,7 @@
 
 > Dihasilkan otomatis oleh `scripts/benchmark_retrieval.py`. Jangan disunting manual.
 
-- Waktu eksekusi: 2026-12-17T10:57:21
+- Waktu eksekusi: 2026-12-17T13:27:01
 - Model embedding: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 - Koleksi: `sop_fite` (46 chunk), persist dir: `chroma_db`
 - k = 3; threshold OOD = 0.35; jumlah kueri = 18
@@ -28,21 +28,21 @@ Kelas positif = kueri yang seharusnya ditolak (OOD).
 
 | TP | FP | FN | TN | Precision | Recall | False-rejection rate | Recall ood_far | Recall ood_near |
 |---|---|---|---|---|---|---|---|---|
-| 6 | 0 | 2 | 10 | 1.000 | 0.750 | 0.000 | 0.750 | 0.750 |
+| 8 | 0 | 0 | 10 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 |
 
 ## 3. Sweep threshold
 
 | Threshold | TP | FP | FN | Precision | Recall | False-rejection | Recall far | Recall near |
 |---|---|---|---|---|---|---|---|---|
-| 0.20 | 1 | 0 | 7 | 1.000 | 0.125 | 0.000 | 0.250 | 0.000 |
-| 0.25 | 3 | 0 | 5 | 1.000 | 0.375 | 0.000 | 0.500 | 0.250 |
-| 0.30 | 3 | 0 | 5 | 1.000 | 0.375 | 0.000 | 0.500 | 0.250 |
-| 0.35 | 6 | 0 | 2 | 1.000 | 0.750 | 0.000 | 0.750 | 0.750 |
-| 0.40 | 6 | 2 | 2 | 0.750 | 0.750 | 0.200 | 0.750 | 0.750 |
-| 0.45 | 6 | 3 | 2 | 0.667 | 0.750 | 0.300 | 0.750 | 0.750 |
-| 0.50 | 7 | 7 | 1 | 0.500 | 0.875 | 0.700 | 1.000 | 0.750 |
-| 0.55 | 7 | 9 | 1 | 0.438 | 0.875 | 0.900 | 1.000 | 0.750 |
-| 0.60 | 7 | 10 | 1 | 0.412 | 0.875 | 1.000 | 1.000 | 0.750 |
+| 0.20 | 6 | 0 | 2 | 1.000 | 0.750 | 0.000 | 0.750 | 0.750 |
+| 0.25 | 7 | 0 | 1 | 1.000 | 0.875 | 0.000 | 1.000 | 0.750 |
+| 0.30 | 7 | 0 | 1 | 1.000 | 0.875 | 0.000 | 1.000 | 0.750 |
+| 0.35 | 8 | 0 | 0 | 1.000 | 1.000 | 0.000 | 1.000 | 1.000 |
+| 0.40 | 8 | 2 | 0 | 0.800 | 1.000 | 0.200 | 1.000 | 1.000 |
+| 0.45 | 8 | 3 | 0 | 0.727 | 1.000 | 0.300 | 1.000 | 1.000 |
+| 0.50 | 8 | 7 | 0 | 0.533 | 1.000 | 0.700 | 1.000 | 1.000 |
+| 0.55 | 8 | 9 | 0 | 0.471 | 1.000 | 0.900 | 1.000 | 1.000 |
+| 0.60 | 8 | 10 | 0 | 0.444 | 1.000 | 1.000 | 1.000 | 1.000 |
 
 ## 4. Sebaran similarity top-1 dan kalibrasi threshold
 
@@ -71,7 +71,7 @@ Histogram (R = kueri relevan, O = kueri OOD; satu huruf per kueri):
 0.60-0.65 | O
 ```
 
-Sebaran **tumpang-tindih** (OOD tertinggi 0.615 >= relevan terendah 0.395). Threshold dengan F1 penolakan tertinggi = **0.35** (F1 = 0.857); ada trade-off precision/recall yang tidak bisa dihilangkan.
+Sebaran **tumpang-tindih** (OOD tertinggi 0.615 >= relevan terendah 0.395). Threshold dengan F1 penolakan tertinggi = **0.35** (F1 = 1.000); ada trade-off precision/recall yang tidak bisa dihilangkan.
 
 > Keterbatasan: jumlah kueri sangat kecil sehingga threshold ini bersifat indikatif untuk korpus dan kueri uji ini, bukan klaim generalisasi.
 
@@ -101,8 +101,8 @@ Kueri OOD yang tetap diberi kategori oleh pencarian kata kunci (false accept): 0
 | Q11 | ood_far | resep rendang yang enak | (OOD) | SOP-02: 0.042; SOP-07: 0.038; KB-12: 0.023 | DITOLAK (benar) |
 | Q12 | ood_far | jadwal pertandingan liga Inggris | (OOD) | KB-14: 0.304; KB-09: 0.269; SOP-01: 0.265 | DITOLAK (benar) |
 | Q13 | ood_far | cara menanam cabai di pekarangan rumah | (OOD) | SOP-04: 0.222; KB-13: 0.206; KB-09: 0.165 | DITOLAK (benar) |
-| Q14 | ood_far | harga tiket pesawat Jakarta ke Medan | (OOD) | KB-14: 0.471; SOP-01: 0.299; KB-09: 0.231 | LOLOS (false accept) |
+| Q14 | ood_far | harga tiket pesawat Jakarta ke Medan | (OOD) | KB-14: 0.471; SOP-01: 0.299; KB-09: 0.231 | DITOLAK (benar) |
 | Q15 | ood_near | cara mengajukan beasiswa | (OOD) | KB-12: 0.242; SOP-07: 0.233; KB-14: 0.231 | DITOLAK (benar) |
-| Q16 | ood_near | kapan batas pengisian KRS | (OOD) | KB-09: 0.615; SOP-05: 0.575; SOP-04: 0.574 | LOLOS (false accept) |
+| Q16 | ood_near | kapan batas pengisian KRS | (OOD) | KB-09: 0.615; SOP-05: 0.575; SOP-04: 0.574 | DITOLAK (benar) |
 | Q17 | ood_near | prosedur pembayaran uang kuliah | (OOD) | KB-12: 0.346; KB-14: 0.343; SOP-06: 0.304 | DITOLAK (benar) |
 | Q18 | ood_near | bagaimana mendaftar sidang tugas akhir | (OOD) | SOP-01: 0.324; KB-11: 0.309; SOP-03: 0.291 | DITOLAK (benar) |

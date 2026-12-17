@@ -27,6 +27,7 @@ from knowledge.retrieval_config import (
     PASSAGE_PREFIX,
     PERSIST_DIR,
     QUERY_PREFIX,
+    ood_intent_reason,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,7 @@ class SearchResponse:
     top_similarity: float
     threshold: float
     rejected: bool
+    ood_reason: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -336,6 +338,7 @@ class SOPVectorStore:
                 top_similarity=0.0,
                 threshold=threshold,
                 rejected=True,
+                ood_reason=ood_intent_reason(query),
             )
 
         # Pastikan k tidak melebihi jumlah data
@@ -381,7 +384,10 @@ class SOPVectorStore:
         top_similarity = results[0].similarity if results else 0.0
 
         # Tentukan apakah kueri ditolak (OOD)
-        rejected = top_similarity < threshold
+        # Similarity remains available for benchmarking, but it cannot override an
+        # explicit non-facility intent (e.g. KRS or airfare queries).
+        intent_reason = ood_intent_reason(query)
+        rejected = top_similarity < threshold or intent_reason is not None
 
         return SearchResponse(
             query=query,
@@ -389,6 +395,7 @@ class SOPVectorStore:
             top_similarity=top_similarity,
             threshold=threshold,
             rejected=rejected,
+            ood_reason=intent_reason,
         )
 
     # -- Utility --------------------------------------------------------------

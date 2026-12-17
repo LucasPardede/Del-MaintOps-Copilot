@@ -41,6 +41,7 @@ from knowledge.retrieval_config import (  # noqa: E402
     EMBEDDING_MODEL_NAME,
     OOD_SIMILARITY_THRESHOLD,
     PERSIST_DIR,
+    ood_intent_reason,
 )
 
 RELEVANT_TYPES = ("synonym", "ambiguous")
@@ -105,6 +106,8 @@ def run_queries(store: Any, queries: List[Dict[str, Any]], threshold: float) -> 
                 "expected_doc_ids": list(q["expected_doc_ids"]),
                 "notes": q.get("notes", ""),
                 "top_similarity": float(resp.top_similarity),
+                "intent_ood": bool(getattr(resp, "ood_reason", None) or ood_intent_reason(q["query"])),
+                "ood_reason": getattr(resp, "ood_reason", None) or ood_intent_reason(q["query"]),
                 "ranked_docs": ranked,
             }
         )
@@ -150,7 +153,7 @@ def ood_metrics(records: List[Dict[str, Any]], threshold: float) -> Dict[str, An
     tp = fn = fp = tn = 0
     far_rej = far_n = near_rej = near_n = 0
     for r in records:
-        rejected = r["top_similarity"] < threshold
+        rejected = r["top_similarity"] < threshold or r.get("intent_ood", False)
         if r["type"] in OOD_TYPES:
             if rejected:
                 tp += 1
@@ -291,7 +294,7 @@ def _esc(s: str) -> str:
 
 
 def status_for(rec: Dict[str, Any], k: int, threshold: float) -> str:
-    rejected = rec["top_similarity"] < threshold
+    rejected = rec["top_similarity"] < threshold or rec.get("intent_ood", False)
     if rec["type"] in OOD_TYPES:
         return "DITOLAK (benar)" if rejected else "LOLOS (false accept)"
     rank = _first_rank(rec)
