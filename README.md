@@ -195,7 +195,7 @@ Buat `.env` di root proyek (jangan commit file ini):
 ```dotenv
 GEMINI_API_KEY=isi_api_key_anda
 # Opsional:
-# GEMINI_MODEL=gemini-2.5-flash
+# GEMINI_MODEL=gemini-3.5-flash-lite
 # MAINTOPS_DB_PATH=data/maintops.db
 # MAINTOPS_CHROMA_DIR=chroma_db
 ```

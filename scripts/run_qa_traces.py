@@ -9,24 +9,32 @@ Penggunaan:
     # Mode simulasi deterministik (tanpa API Key, menguji FastMCP & ChromaDB asli):
     uv run python scripts/run_qa_traces.py --mock
 
-    # Mode live menggunakan Google Gemini 2.5 Flash (membutuhkan GEMINI_API_KEY di .env):
+    # Mode live menggunakan model GEMINI_MODEL (default gemini-3.5-flash-lite):
     uv run python scripts/run_qa_traces.py --live --output docs/react_qa_traces_live.md
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import logging
 import os
+import random
 import sys
 import tempfile
+import time
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
+
+from dotenv import load_dotenv
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+load_dotenv(ROOT / ".env", override=False)
 
 from agent_core import DelMaintOpsAgent  # noqa: E402
 from mcp_server import FacilityOpsStore, set_ops_store  # noqa: E402
@@ -53,6 +61,111 @@ SCENARIOS = [
         "Bagaimana resep bumbu rendang daging sapi yang empuk dan jadwal bola malam ini?",
     ),
 ]
+
+OOD_INTENT_CHECKS = [
+    ("OOD Q14: Harga tiket pesawat", "harga tiket pesawat Jakarta ke Medan"),
+    ("OOD Q16: Batas pengisian KRS", "kapan batas pengisian KRS"),
+]
+LIVE_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+MAX_RETRY_ATTEMPTS = 5
+RETRY_BASE_SECONDS = 1.0
+RETRY_MAX_SECONDS = 16.0
+
+
+def _is_retryable_api_error(exc: Exception) -> bool:
+    """Retry only transient transport errors and HTTP rate/server failures."""
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return True
+    for attr in ("status_code", "code"):
+        status = getattr(exc, attr, None)
+        try:
+            status = int(status)
+        except (TypeError, ValueError):
+            continue
+        if status in {408, 425, 429} or status >= 500:
+            return True
+    response = getattr(exc, "response", None)
+    try:
+        status = int(getattr(response, "status_code", 0))
+    except (TypeError, ValueError):
+        status = 0
+    return status in {408, 425, 429} or status >= 500
+
+
+class _RetryingGeminiClient:
+    """Narrow adapter around google-genai with bounded exponential backoff."""
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+        self.models = SimpleNamespace(generate_content=self.generate_content)
+
+    def generate_content(self, *args: Any, **kwargs: Any) -> Any:
+        for attempt in range(1, MAX_RETRY_ATTEMPTS + 1):
+            try:
+                return self._client.models.generate_content(*args, **kwargs)
+            except Exception as exc:  # noqa: BLE001
+                if not _is_retryable_api_error(exc) or attempt >= MAX_RETRY_ATTEMPTS:
+                    if _is_retryable_api_error(exc):
+                        raise RuntimeError(
+                            f"Gemini gagal setelah {MAX_RETRY_ATTEMPTS} percobaan "
+                            f"({type(exc).__name__}); periksa koneksi atau coba lagi nanti."
+                        ) from exc
+                    raise
+                delay = min(RETRY_BASE_SECONDS * (2 ** (attempt - 1)), RETRY_MAX_SECONDS)
+                delay += random.uniform(0.0, min(0.25 * delay, 2.0))
+                status = getattr(exc, "status_code", None) or getattr(exc, "code", "network")
+                logging.warning(
+                    "Gemini transient error (%s, %s); retry %d/%d dalam %.1f detik.",
+                    type(exc).__name__, status, attempt, MAX_RETRY_ATTEMPTS - 1, delay,
+                )
+                time.sleep(delay)
+
+
+def _render_scenario(title: str, query: str, result: Any) -> str:
+    """Render every ReAct step with explicit machine-readable evaluation fields."""
+    lines = [
+        f"## {title}",
+        "",
+        f"**Query**: `{query}`",
+        "",
+        f"- **Terminated reason**: `{result.terminated_reason}`",
+        f"- **Iterations used**: `{result.iterations_used}`",
+        f"- **Rejected OOD**: `{result.rejected_ood}`",
+        f"- **Self-correction count**: `{result.self_correction_count}`",
+        f"- **Total latency_ms**: `{result.total_latency_ms:.2f}`",
+        "",
+    ]
+    if not result.steps:
+        lines.append("_Tidak ada iterasi model/tool; guard OOD deterministik menolak kueri sebelum pemanggilan model._")
+        lines.append("")
+    for step in result.steps:
+        lines.extend([
+            f"### Iterasi {step.iteration}",
+            "",
+            f"- **Thought**: {step.thought or '(kosong)'}",
+            f"- **Action**: `{step.action_name or 'none'}`",
+            f"- **Action args**: `{json.dumps(step.action_args or {}, ensure_ascii=False, sort_keys=True)}`",
+            f"- **Observation**: `{json.dumps(step.observation, ensure_ascii=False, sort_keys=True) if step.observation is not None else 'none'}`",
+            f"- **latency_ms**: `{step.latency_ms:.2f}`",
+            f"- **is_self_correction**: `{step.is_self_correction}`",
+            f"- **is_error**: `{step.is_error}`",
+            "",
+        ])
+    cited = [
+        f"[{item['doc_id']} - {item.get('title', '')}]"
+        for item in result.citations
+        if item.get("cited_in_answer")
+    ]
+    lines.extend([
+        f"**Verified citations**: {', '.join(cited) if cited else '(none)' }",
+        f"**Unverified document mentions**: `{result.unverified_doc_mentions}`",
+        "",
+        f"**Final answer**: {result.final_answer}",
+        "",
+        "---",
+        "",
+    ])
+    return "\n".join(lines)
 
 
 def _make_mock_clients():
@@ -122,9 +235,21 @@ def main() -> None:
     parser.add_argument("--output", type=str, default="", help="Jika diisi, simpan trace ke file Markdown.")
     args = parser.parse_args()
 
-    use_live = bool(args.live) and not args.mock
-    if use_live and not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
-        raise SystemExit("Mode --live memerlukan GEMINI_API_KEY atau GOOGLE_API_KEY di environment/.env.")
+    if args.live and args.mock:
+        raise SystemExit("Pilih salah satu mode: --live atau --mock, jangan keduanya.")
+    use_live = bool(args.live)
+    api_key = os.getenv("GEMINI_API_KEY", "").strip() if use_live else ""
+    if use_live and not api_key:
+        raise SystemExit(
+            "GEMINI_API_KEY tidak ditemukan. Tambahkan GEMINI_API_KEY=... ke file .env "
+            "di root repositori atau set environment variable sebelum menjalankan --live."
+        )
+
+    live_client = None
+    if use_live:
+        from google import genai
+
+        live_client = _RetryingGeminiClient(genai.Client(api_key=api_key))
 
     with tempfile.TemporaryDirectory(prefix="qa_ops_", ignore_cleanup_errors=True) as tmp_dir:
         store = FacilityOpsStore(db_path=Path(tmp_dir) / "qa_runner.db")
@@ -133,21 +258,29 @@ def main() -> None:
             mock_llms = None if use_live else _make_mock_clients()
 
             sections = [
-                f"# Hasil Eksekusi QA Runner ReAct ({'LIVE Gemini 2.5 Flash' if use_live else 'Deterministik FastMCP + ChromaDB'})\n"
+                f"# Hasil Eksekusi QA Runner ReAct ({'LIVE Gemini 2.5 Flash' if use_live else 'Deterministik FastMCP + ChromaDB'})\n",
+                f"- Model: `{LIVE_MODEL if use_live else 'mock deterministic'}`",
+                f"- Timestamp: `{time.strftime('%Y-%m-%d %H:%M:%S %z')}`",
+                f"- Live retry policy: `{MAX_RETRY_ATTEMPTS} attempts, exponential backoff, retry on network/408/425/429/5xx`" if use_live else "- Live retry policy: not used",
+                "",
             ]
 
             for idx, (title, query) in enumerate(SCENARIOS):
-                agent = DelMaintOpsAgent() if use_live else DelMaintOpsAgent(genai_client=mock_llms[idx])
-                res = agent.run(query)
-                block = (
-                    f"## {title}\n\n"
-                    f"**Query**: `{query}`\n\n"
-                    f"{res.format_thought_trace(html_details=False)}\n\n"
-                    f"- **Rejected OOD**: `{res.rejected_ood}`\n"
-                    f"- **Unverified Citations**: `{res.unverified_doc_mentions}`\n\n---\n"
+                agent = (
+                    DelMaintOpsAgent(model=LIVE_MODEL, genai_client=live_client)
+                    if use_live
+                    else DelMaintOpsAgent(genai_client=mock_llms[idx])
                 )
-                sections.append(block)
+                res = agent.run(query)
+                sections.append(_render_scenario(title, query, res))
                 print(f"[OK] {title} | iter={res.iterations_used} | self_corr={res.self_correction_count} | ood={res.rejected_ood}")
+
+            sections.append("# Pemeriksaan intent OOD Q14/Q16\n")
+            for title, query in OOD_INTENT_CHECKS:
+                # Both queries are rejected by the deterministic pre-LLM guard.
+                result = DelMaintOpsAgent().run(query)
+                sections.append(_render_scenario(title, query, result))
+                print(f"[OOD CHECK] {title} | rejected={result.rejected_ood} | unverified={result.unverified_doc_mentions}")
 
             if args.output:
                 out_path = Path(args.output)

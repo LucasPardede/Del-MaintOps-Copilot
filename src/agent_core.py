@@ -2,7 +2,7 @@
 Del-MaintOps Copilot - ReAct Agent Orchestrator (Milestone 4)
 -------------------------------------------------------------
 Orkestrator agen otonom berbasis siklus ReAct (Thought -> Action -> Observation -> Final Answer)
-menggunakan Google GenAI SDK resmi (`google-genai`, model `gemini-2.5-flash`), terintegrasi
+menggunakan Google GenAI SDK resmi (`google-genai`, model `gemini-3.5-flash-lite` secara default), terintegrasi
 dengan:
 1. Enterprise Knowledge Base RAG (ChromaDB `SOPVectorStore` dari Milestone 3) + OOD Guardrail.
 2. FastMCP Operational Tools Server (`src/mcp_server.py`) melalui MCP Client protocol.
@@ -50,7 +50,7 @@ from mcp_server import mcp as default_mcp_server  # noqa: E402
 load_dotenv(_REPO_ROOT / ".env", override=False)
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 DEFAULT_MAX_ITERATIONS = 6
 _DOC_ID_RE = re.compile(r"\b(?P<kind>SOP|KB)[\s-]*(?P<number>\d{1,3}|XX)\b", re.IGNORECASE)
 
