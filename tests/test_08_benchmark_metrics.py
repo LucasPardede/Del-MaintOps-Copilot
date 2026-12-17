@@ -113,3 +113,33 @@ def test_dataset_file_is_valid_and_synonyms_avoid_keywords():
     for q in queries:
         if q["type"] == "synonym":
             assert detect_category(q["query"]) is None, f"{q['id']} memakai kata kunci SOP"
+
+
+def test_live_benchmark_hit_at_3_and_ood_precision():
+    """Verifikasi integrasi end-to-end Hit@3 dan penolakan OOD terhadap indeks ChromaDB persisten."""
+    import pytest
+
+    pytest.importorskip("chromadb")
+    pytest.importorskip("sentence_transformers")
+
+    persist_dir = ROOT / "chroma_db"
+    if not persist_dir.exists():
+        pytest.skip("Indeks chroma_db belum dibangun")
+
+    from knowledge.retrieval_config import OOD_SIMILARITY_THRESHOLD
+    from knowledge.vector_store import SOPVectorStore
+
+    store = SOPVectorStore(persist_dir=persist_dir)
+    if store.count() == 0:
+        pytest.skip("Collection chroma_db kosong")
+
+    queries = bm.load_queries(ROOT / "data" / "benchmark_queries.json")
+    records = bm.run_queries(store, queries, threshold=OOD_SIMILARITY_THRESHOLD)
+    rel = bm.relevant_metrics(records, k=3)
+    ood = bm.ood_metrics(records, threshold=OOD_SIMILARITY_THRESHOLD)
+
+    assert rel["hit_at_3"] == 1.0, f"Semua kueri relevan harus masuk top-3, dapat {rel['hit_at_3']}"
+    assert rel["mrr"] >= 0.85
+    assert ood["precision"] == 1.0
+    assert ood["false_rejection_rate"] == 0.0
+    assert ood["recall_far"] >= 0.75

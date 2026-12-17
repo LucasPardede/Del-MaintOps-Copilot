@@ -82,3 +82,26 @@ def test_ga_complex_50_tickets_valid():
     ).solve()
     assert sol.is_valid, f"Pelanggaran GA 50 tiket: {sol.violations}"
     assert len(sol.assignments) == 50
+
+
+def test_ga_complex_100_tickets_valid():
+    tickets = generate_synthetic_tickets(100, seed=303)
+    base = get_default_technicians()
+    all_skills = set().union(*(t.skills for t in base))
+    techs = base + [
+        Technician("TECH-04", "Hotman", set(all_skills), "Posko Teknisi"),
+        Technician("TECH-05", "Sandro", {SkillCategory.NETWORK, SkillCategory.ELECTRICAL, SkillCategory.GENERAL}, "Posko Teknisi"),
+        Technician("TECH-06", "Dina", {SkillCategory.AV, SkillCategory.COMPUTING, SkillCategory.GENERAL}, "Posko Teknisi"),
+        Technician("TECH-07", "Rudi", {SkillCategory.HVAC, SkillCategory.ELECTRICAL, SkillCategory.GENERAL}, "Posko Teknisi"),
+        Technician("TECH-08", "Nia", set(all_skills), "Posko Teknisi"),
+    ]
+    sol = GeneticAlgorithmSolver(
+        tickets=tickets,
+        technicians=techs,
+        population_size=50,
+        generations=80,
+        random_seed=42,
+    ).solve()
+    assert sol.is_valid, f"Pelanggaran GA 100 tiket: {sol.violations}"
+    assert len(sol.assignments) == 100
+    assert sol.total_lateness_minutes == 0.0

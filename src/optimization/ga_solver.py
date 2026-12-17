@@ -103,21 +103,41 @@ class GeneticAlgorithmSolver:
     def _initialize_population(self) -> List[Chromosome]:
         population: List[Chromosome] = []
 
-        # Individu 0: Greedy least-loaded berbasis urutan prioritas (warm-start ringan)
+        # Individu 0: Greedy SLA-aware + least-loaded berbasis urutan prioritas
         # Individu sisanya: random bervariasi agar terjadi eksplorasi & konvergensi bertahap
         for p_idx in range(self.population_size):
-            genes: List[Tuple[int, float]] = []
-            loads = [0] * self.tech_count
-            for t_idx, ticket in enumerate(self.tickets):
-                valid_pool = self.valid_tech_indices[t_idx]
-                if p_idx == 0 and valid_pool:
-                    selected_tech = min(valid_pool, key=lambda idx: loads[idx])
-                    loads[selected_tech] += ticket.estimated_duration_minutes
-                    weight = -float(self._ticket_meta[t_idx][1])
-                else:
+            genes: List[Tuple[int, float]] = [(0, 0.0)] * self.ticket_count
+            if p_idx == 0:
+                loads = [0] * self.tech_count
+                cur_locs = list(self._tech_base_locs)
+                cur_mins = [0] * self.tech_count
+                order = sorted(
+                    range(self.ticket_count),
+                    key=lambda i: (-self._ticket_meta[i][0], self._ticket_meta[i][1], i),
+                )
+                for t_idx in order:
+                    valid_pool = self.valid_tech_indices[t_idx]
+                    _, req_min, dl_min, dur_min, loc = self._ticket_meta[t_idx]
+
+                    def _greedy_key(idx: int) -> Tuple[int, int, int]:
+                        trv = self.distance_matrix.get_travel_time(cur_locs[idx], loc)
+                        start_w = max(cur_mins[idx] + trv, req_min)
+                        fin_w = start_w + dur_min
+                        late = max(0, fin_w - dl_min)
+                        return (late, loads[idx] + trv + dur_min, trv)
+
+                    selected_tech = min(valid_pool, key=_greedy_key)
+                    trv = self.distance_matrix.get_travel_time(cur_locs[selected_tech], loc)
+                    cur_mins[selected_tech] = max(cur_mins[selected_tech] + trv, req_min) + dur_min
+                    cur_locs[selected_tech] = loc
+                    loads[selected_tech] += dur_min + trv
+                    genes[t_idx] = (selected_tech, -float(req_min))
+            else:
+                for t_idx in range(self.ticket_count):
+                    valid_pool = self.valid_tech_indices[t_idx]
                     selected_tech = self._rng.choice(valid_pool)
                     weight = -float(self._ticket_meta[t_idx][1]) + self._rng.uniform(-60.0, 60.0)
-                genes.append((selected_tech, weight))
+                    genes[t_idx] = (selected_tech, weight)
 
             chrom = Chromosome(genes=genes)
             self._evaluate_fitness(chrom)
@@ -162,6 +182,7 @@ class GeneticAlgorithmSolver:
 
                 if lateness > 0:
                     violations_count += 1
+                    total_penalty += 5000.0 + (lateness * rank * 10.0)
 
                 total_penalty += (lateness * rank * 2.0) + (travel * 0.5)
                 total_travel += travel
@@ -199,7 +220,14 @@ class GeneticAlgorithmSolver:
             tech_queues[tech_idx].append((t_idx, self.tickets[t_idx], weight))
 
         for tech_idx in tech_queues:
-            tech_queues[tech_idx].sort(key=lambda item: (-item[1].urgency.priority_rank, -item[2], item[1].request_time))
+            tech_queues[tech_idx].sort(
+                key=lambda item: (
+                    -item[1].urgency.priority_rank,
+                    -item[2],
+                    item[1].request_time,
+                    item[1].ticket_id,
+                )
+            )
 
         assignments: List[TaskAssignment] = []
         total_travel_minutes = 0
@@ -353,13 +381,27 @@ class GeneticAlgorithmSolver:
                 else:
                     chrom.genes[t_idx] = (old_tech, old_w)
 
-        # 1b. Jika masih ada pelanggaran, targetkan tiket berisiko SLA tinggi secara terarah
+        # 1b. Jika masih ada pelanggaran, pulihkan urutan FIFO & relokasi/tukar tiket terarah
         if chrom.violations_count > 0:
-            high_tickets = [
-                t_idx for t_idx in range(self.ticket_count)
-                if self._ticket_meta[t_idx][0] >= 3
-            ]
-            for t_idx in high_tickets:
+            # Pulihkan bobot FIFO murni (-req_min) bila memperbaiki pelanggaran/biaya
+            saved_genes = list(chrom.genes)
+            for t_idx in range(self.ticket_count):
+                tech_idx, _ = chrom.genes[t_idx]
+                chrom.genes[t_idx] = (tech_idx, -float(self._ticket_meta[t_idx][1]))
+            fifo_cost, fifo_v, _ = self._evaluate_cost_fast(chrom.genes)
+            if fifo_v < chrom.violations_count or (fifo_v == chrom.violations_count and fifo_cost < chrom.cost):
+                chrom.cost = fifo_cost
+                chrom.violations_count = fifo_v
+                chrom.fitness = 100000.0 / (1.0 + fifo_cost)
+            else:
+                chrom.genes = saved_genes
+
+        if chrom.violations_count > 0:
+            target_tickets = sorted(
+                range(self.ticket_count),
+                key=lambda idx: (-self._ticket_meta[idx][0], self._ticket_meta[idx][1]),
+            )
+            for t_idx in target_tickets:
                 old_tech, old_w = chrom.genes[t_idx]
                 fifo_w = -float(self._ticket_meta[t_idx][1])
                 best_gene = (old_tech, old_w)
@@ -369,7 +411,7 @@ class GeneticAlgorithmSolver:
                     for cand_w in (old_w, fifo_w):
                         chrom.genes[t_idx] = (cand_tech, cand_w)
                         new_cost, new_v, _ = self._evaluate_cost_fast(chrom.genes)
-                        if new_cost < best_cost:
+                        if (new_v, new_cost) < (best_v, best_cost):
                             best_cost = new_cost
                             best_v = new_v
                             best_gene = (cand_tech, cand_w)
@@ -379,6 +421,32 @@ class GeneticAlgorithmSolver:
                 chrom.fitness = 100000.0 / (1.0 + best_cost)
                 if chrom.violations_count == 0:
                     break
+
+        # 1c. Jika tetap ada pelanggaran, coba tukar pasangan tiket antar teknisi kompatibel
+        if chrom.violations_count > 0:
+            for t_a in range(self.ticket_count):
+                if chrom.violations_count == 0:
+                    break
+                tech_a, w_a = chrom.genes[t_a]
+                for t_b in range(t_a + 1, self.ticket_count):
+                    tech_b, w_b = chrom.genes[t_b]
+                    if tech_a == tech_b:
+                        continue
+                    if not (self._compat_matrix[t_a][tech_b] and self._compat_matrix[t_b][tech_a]):
+                        continue
+                    chrom.genes[t_a] = (tech_b, -float(self._ticket_meta[t_a][1]))
+                    chrom.genes[t_b] = (tech_a, -float(self._ticket_meta[t_b][1]))
+                    new_cost, new_v, _ = self._evaluate_cost_fast(chrom.genes)
+                    if (new_v, new_cost) < (chrom.violations_count, chrom.cost):
+                        chrom.cost = new_cost
+                        chrom.violations_count = new_v
+                        chrom.fitness = 100000.0 / (1.0 + new_cost)
+                        tech_a, w_a = chrom.genes[t_a]
+                        if chrom.violations_count == 0:
+                            break
+                    else:
+                        chrom.genes[t_a] = (tech_a, w_a)
+                        chrom.genes[t_b] = (tech_b, w_b)
 
         # 2. Eksplorasi lokal acak untuk penyempurnaan rute/biaya
         for _ in range(trials):

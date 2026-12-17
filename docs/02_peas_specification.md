@@ -38,5 +38,5 @@ Sumber masukan yang dipersepsikan agen:
 - **Input teks** dari mahasiswa (laporan/pertanyaan via chat).
 - **Metadata laporan**: lokasi ruang, jenis fasilitas, waktu lapor, foto (opsional, untuk milestone OCR).
 - **Status antrian tiket** yang sedang berjalan (basis data tiket).
-- **Basis pengetahuan SOP** yang telah diindeks (dipakai di milestone RAG lanjutan).
+- **Basis pengetahuan SOP** yang telah diindeks pada vector store persisten ChromaDB (`data/corpus/`, `SOP-01` s/d `KB-15`).
 - **Ketersediaan teknisi** (jadwal/status aktif-tidaknya staf pemeliharaan).

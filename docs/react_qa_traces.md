@@ -125,7 +125,7 @@ Berikut 5 skenario uji QA terstruktur yang mencakup kueri RAG, kueri operasional
 ### Iterasi 3
 - Thought: Sistem mendeteksi laporan duplikat aktif pada TK-020 sesuai KB-15. Selanjutnya saya hitung rute optimal A* dari Posko Teknisi ke Labkom 725 dan SLA-nya.
 - Action: calculate_sla_and_route({"origin": "Posko Teknisi", "destination": "Labkom 725", "urgency": "tinggi"})
-- Observation [OK]: {"ok": true, "data": {"origin": "Posko Teknisi", "destination": "Labkom 725", "route_path": ["Posko Teknisi", "Koridor Lt. 1", "Tangga Utama", "Koridor Lt. 2", "Labkom 725"], "travel_time_minutes": 4.0, "sla_hours": 2}}
+- Observation [OK]: {"ok": true, "data": {"origin": "Posko Teknisi", "destination": "Labkom 725", "route_path": ["Posko Teknisi", "Koridor Lt. 1 Timur", "Labkom 714", "Labkom 713", "Koridor Lt. 1 Barat", "Tangga Utama", "Koridor Lt. 2 Barat", "Labkom 723", "Labkom 724", "Labkom 725"], "travel_time_minutes": 11.0, "sla_hours": 2}}
 
 ### Iterasi 4
 - Thought: Semua fakta regulasi K3, deteksi duplikasi tiket, dan rute tempuh telah terkumpul. Saya susun jawaban akhir dengan sitasi lengkap.
@@ -136,7 +136,7 @@ Berikut 5 skenario uji QA terstruktur yang mencakup kueri RAG, kueri operasional
   2. **Status Pelaporan Tiket (`create_maintenance_ticket`)**:
      - Sistem mendeteksi **laporan aktif serupa** di **Labkom 725** pada tiket **`TK-020`** (status: `Verified`), sehingga tidak dibuat tiket ganda.
   3. **Estimasi Rute & SLA (`calculate_sla_and_route`)**:
-     - Rute optimal A*: `Posko Teknisi -> Koridor Lt. 1 -> Tangga Utama -> Koridor Lt. 2 -> Labkom 725` (**4.0 menit**, target **SLA 2 jam**).
+     - Rute optimal A*: **11.0 menit**, target **SLA 2 jam**.
 ```
 - **Evaluasi QA**:
   - Orkestrasi Multi-Langkah: **Sukses** (RAG -> MCP Anti-Duplikasi -> MCP Rute A*).

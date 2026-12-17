@@ -79,3 +79,21 @@ def test_csp_complex_50_tickets_fast_and_valid():
     assert sol.is_valid, f"Pelanggaran CSP 50 tiket: {sol.violations}"
     assert len(sol.assignments) == 50
     assert sol.computation_time_ms < 500.0
+
+
+def test_csp_complex_100_tickets_and_sla_backtracking():
+    tickets = generate_synthetic_tickets(100, seed=303)
+    base = get_default_technicians()
+    all_skills = set().union(*(t.skills for t in base))
+    techs = base + [
+        Technician("TECH-04", "Hotman", set(all_skills), "Posko Teknisi"),
+        Technician("TECH-05", "Sandro", {SkillCategory.NETWORK, SkillCategory.ELECTRICAL, SkillCategory.GENERAL}, "Posko Teknisi"),
+        Technician("TECH-06", "Dina", {SkillCategory.AV, SkillCategory.COMPUTING, SkillCategory.GENERAL}, "Posko Teknisi"),
+        Technician("TECH-07", "Rudi", {SkillCategory.HVAC, SkillCategory.ELECTRICAL, SkillCategory.GENERAL}, "Posko Teknisi"),
+        Technician("TECH-08", "Nia", set(all_skills), "Posko Teknisi"),
+    ]
+    sol = CSPSolver(CSPSchedulingProblem(tickets=tickets, technicians=techs)).solve()
+    assert sol.is_valid, f"Pelanggaran CSP 100 tiket: {sol.violations}"
+    assert len(sol.assignments) == 100
+    assert sol.total_lateness_minutes == 0.0
+    assert sol.computation_time_ms < 1000.0

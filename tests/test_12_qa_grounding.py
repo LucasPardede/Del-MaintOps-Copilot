@@ -167,7 +167,7 @@ def test_qa_scenario_3_multistep_rag_and_mcp_real_chroma():
         _resp([
             _answer(
                 "Sesuai [SOP-05 - Kelistrikan & Panel Server FITE], perbaikan panel wajib oleh Binsar (TECH-01). "
-                "Sistem mendeteksi duplikat aktif pada TK-020, dengan rute A* menuju Labkom 725 selama 4 menit."
+                "Sistem mendeteksi duplikat aktif pada TK-020, dengan rute A* menuju Labkom 725 selama 11 menit."
             ),
         ]),
     ])
@@ -178,7 +178,7 @@ def test_qa_scenario_3_multistep_rag_and_mcp_real_chroma():
     assert res.terminated_reason == "completed"
     assert len(res.steps) == 4
     assert res.steps[1].observation["data"]["duplicate_detected"] is True
-    assert res.steps[2].observation["data"]["travel_time_minutes"] == 4.0
+    assert res.steps[2].observation["data"]["travel_time_minutes"] == 11.0
     assert any(c["doc_id"] == "SOP-05" and c["cited_in_answer"] for c in res.citations)
     assert res.unverified_doc_mentions == []
 

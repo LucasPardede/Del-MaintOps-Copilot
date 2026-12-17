@@ -2,7 +2,7 @@
 
 > Dihasilkan otomatis oleh `scripts/benchmark_retrieval.py`. Jangan disunting manual.
 
-- Waktu eksekusi: 2026-12-11T10:29:28
+- Waktu eksekusi: 2026-12-17T10:57:21
 - Model embedding: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 - Koleksi: `sop_fite` (46 chunk), persist dir: `chroma_db`
 - k = 3; threshold OOD = 0.35; jumlah kueri = 18

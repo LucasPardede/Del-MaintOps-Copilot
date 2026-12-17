@@ -86,7 +86,7 @@ def _make_mock_clients():
             _r([_t("Cek aturan K3 kelistrikan di RAG."), _c("search_sop_knowledge_base", {"query": "korsleting panel server K3 larangan teknisi jaringan", "top_k": 3})]),
             _r([_t("Buat tiket Labkom 725 dengan safety_hazard=True."), _c("create_maintenance_ticket", {"location": "Labkom 725", "facility": "Mati Listrik", "issue_description": "Korsleting panel server saat praktikum.", "practicum_active": True, "safety_hazard": True})]),
             _r([_t("Hitung rute A* dari Posko Teknisi ke Labkom 725."), _c("calculate_sla_and_route", {"origin": "Posko Teknisi", "destination": "Labkom 725", "urgency": "tinggi"})]),
-            _r([_a("Berdasarkan [SOP-05 - Kelistrikan & Panel Server FITE], wajib oleh TECH-01 (Binsar). Sistem mendeteksi duplikat aktif TK-020, rute A* 4.0 menit.")]),
+            _r([_a("Berdasarkan [SOP-05 - Kelistrikan & Panel Server FITE], wajib oleh TECH-01 (Binsar). Sistem mendeteksi duplikat aktif TK-020, rute A* 11.0 menit.")]),
         ],
         [
             _r([_t("Coba tugaskan TECH-02 ke TK-020."), _c("update_ticket_status", {"ticket_id": "TK-020", "new_status": "Assigned", "technician_id": "TECH-02"})]),

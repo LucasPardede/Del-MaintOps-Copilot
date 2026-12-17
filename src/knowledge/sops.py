@@ -33,7 +33,7 @@ SOP_KB: Dict[str, Dict[str, Any]] = {
         "category": "ac",
         "keywords": ["ac", "pendingin", "dingin", "bocor", "kompresor", "freon"],
         "default_urgency": "sedang",
-        "sla": "4 jam kerja",
+        "sla": "24 jam",
         "sla_hours": 24,
         "procedure": [
             "Laporan mencantumkan kode ruang dan gejala (tidak dingin, bocor air, bising).",
@@ -48,12 +48,12 @@ SOP_KB: Dict[str, Dict[str, Any]] = {
         "category": "jaringan",
         "keywords": ["jaringan", "lan", "internet", "koneksi", "wifi", "ip", "switch"],
         "default_urgency": "sedang",
-        "sla": "1 jam (kritis saat praktikum) / 4 jam (di luar jam praktikum)",
+        "sla": "24 jam",
         "sla_hours": 24,
         "procedure": [
             "Laporan mencantumkan lab/ruang, jumlah komputer terdampak, dan jenis gangguan.",
             "Sistem mengecek status switch/access point terkait (jika ada monitoring jaringan).",
-            "Tiket kritis langsung dieskalasi ke admin jaringan tanpa antrian normal.",
+            "Jika gangguan terjadi saat praktikum berlangsung, prioritas dinaikkan ke kritis dan dieskalasi ke admin jaringan tanpa antrean normal.",
             "Admin jaringan melakukan diagnosis (restart perangkat, cek kabel, cek konfigurasi).",
             "Status tiket diperbarui menjadi Resolved setelah konektivitas terverifikasi normal.",
         ],

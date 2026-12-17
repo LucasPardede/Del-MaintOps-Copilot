@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T10:29:28",
+  "generated_at": "2026-12-17T10:57:21",
   "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "collection": "sop_fite",
   "persist_dir": "chroma_db",
@@ -11,7 +11,7 @@
     "hit_at_1": 0.8,
     "hit_at_3": 1.0,
     "mrr": 0.9,
-    "mean_top1_cosine": 0.4772291123867035,
+    "mean_top1_cosine": 0.47722910046577455,
     "mean_target_cosine": 0.46922051906585693
   },
   "relevant_metrics_by_type": {
@@ -20,16 +20,16 @@
       "hit_at_1": 0.75,
       "hit_at_3": 1.0,
       "mrr": 0.875,
-      "mean_top1_cosine": 0.4577396586537361,
-      "mean_target_cosine": 0.4477289170026779
+      "mean_top1_cosine": 0.4577396363019943,
+      "mean_target_cosine": 0.4477289095520973
     },
     "ambiguous": {
       "n": 2,
       "hit_at_1": 1.0,
       "hit_at_3": 1.0,
       "mrr": 1.0,
-      "mean_top1_cosine": 0.555186927318573,
-      "mean_target_cosine": 0.555186927318573
+      "mean_top1_cosine": 0.5551869571208954,
+      "mean_target_cosine": 0.5551869571208954
     }
   },
   "ood_at_threshold": {
@@ -157,35 +157,35 @@
   "distribution": {
     "synonym": {
       "n": 8,
-      "min": 0.3947798013687134,
-      "q1": 0.4263763576745987,
+      "min": 0.39477962255477905,
+      "q1": 0.4263762980699539,
       "median": 0.4648520052433014,
-      "q3": 0.48382827639579773,
-      "max": 0.5376003384590149
+      "q3": 0.4838284105062485,
+      "max": 0.5376002788543701
     },
     "ambiguous": {
       "n": 2,
-      "min": 0.528111457824707,
-      "q1": 0.54164919257164,
-      "median": 0.555186927318573,
-      "q3": 0.568724662065506,
-      "max": 0.582262396812439
+      "min": 0.5281113982200623,
+      "q1": 0.5416491776704788,
+      "median": 0.5551869571208954,
+      "q3": 0.568724736571312,
+      "max": 0.5822625160217285
     },
     "ood_far": {
       "n": 4,
-      "min": 0.041644155979156494,
-      "q1": 0.1772463172674179,
-      "median": 0.2634073495864868,
-      "q3": 0.3459922969341278,
-      "max": 0.47086620330810547
+      "min": 0.04164409637451172,
+      "q1": 0.17724616825580597,
+      "median": 0.26340731978416443,
+      "q3": 0.34599243104457855,
+      "max": 0.4708663821220398
     },
     "ood_near": {
       "n": 4,
-      "min": 0.24176537990570068,
-      "q1": 0.30369217693805695,
-      "median": 0.3353191912174225,
-      "q3": 0.4134240299463272,
-      "max": 0.614784300327301
+      "min": 0.24176526069641113,
+      "q1": 0.30369219183921814,
+      "median": 0.33531925082206726,
+      "q3": 0.4134240597486496,
+      "max": 0.6147842407226562
     }
   },
   "histogram": [
@@ -206,9 +206,9 @@
   "recommendation": {
     "threshold": 0.35,
     "separable": false,
-    "max_ood": 0.614784300327301,
-    "min_relevant": 0.3947798013687134,
-    "overlap": 0.22000449895858765,
+    "max_ood": 0.6147842407226562,
+    "min_relevant": 0.39477962255477905,
+    "overlap": 0.2200046181678772,
     "f1": 0.8571428571428571
   },
   "baseline": {
@@ -308,19 +308,19 @@
         "SOP-01"
       ],
       "notes": "Gejala proyektor mati saat KBM tanpa kata kunci SOP-01 (proyektor/infokus/layar/hdmi/tayang).",
-      "top_similarity": 0.5376003384590149,
+      "top_similarity": 0.5376002788543701,
       "ranked_docs": [
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.5376003384590149
+          "similarity": 0.5376002788543701
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.4785720109939575
+          "similarity": 0.47857195138931274
         },
         {
           "doc_id": "SOP-06",
@@ -338,7 +338,7 @@
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.3741474747657776
+          "similarity": 0.37414753437042236
         },
         {
           "doc_id": "KB-12",
@@ -350,7 +350,7 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.3342837691307068
+          "similarity": 0.33428382873535156
         },
         {
           "doc_id": "KB-11",
@@ -362,43 +362,43 @@
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c000",
-          "similarity": 0.3134981393814087
+          "similarity": 0.31349825859069824
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c002",
-          "similarity": 0.28658926486968994
+          "similarity": 0.2865893840789795
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c002",
-          "similarity": 0.27210599184036255
+          "similarity": 0.272105872631073
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.26728445291519165
+          "similarity": 0.2672843933105469
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c000",
-          "similarity": 0.2659186124801636
+          "similarity": 0.2659187316894531
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.21222102642059326
+          "similarity": 0.2122211456298828
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.19003456830978394
+          "similarity": 0.19003450870513916
         }
       ]
     },
@@ -410,19 +410,19 @@
         "SOP-02"
       ],
       "notes": "Parafrase kasus AC bocor di Labkom; tanpa kata ac/pendingin/dingin/bocor.",
-      "top_similarity": 0.4836856722831726,
+      "top_similarity": 0.48368585109710693,
       "ranked_docs": [
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.4836856722831726
+          "similarity": 0.48368585109710693
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.458387553691864
+          "similarity": 0.4583877921104431
         },
         {
           "doc_id": "SOP-01",
@@ -434,19 +434,19 @@
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.36854976415634155
+          "similarity": 0.3685498833656311
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c001",
-          "similarity": 0.3605048656463623
+          "similarity": 0.36050474643707275
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c001",
-          "similarity": 0.356176495552063
+          "similarity": 0.3561767339706421
         },
         {
           "doc_id": "KB-10",
@@ -464,19 +464,19 @@
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c001",
-          "similarity": 0.3367655873298645
+          "similarity": 0.3367654085159302
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.32600516080856323
+          "similarity": 0.32600533962249756
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c001",
-          "similarity": 0.3042954206466675
+          "similarity": 0.30429548025131226
         },
         {
           "doc_id": "SOP-08",
@@ -488,7 +488,7 @@
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c000",
-          "similarity": 0.25327497720718384
+          "similarity": 0.25327515602111816
         },
         {
           "doc_id": "KB-14",
@@ -500,7 +500,7 @@
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.18024438619613647
+          "similarity": 0.1802443265914917
         }
       ]
     },
@@ -512,13 +512,13 @@
         "SOP-03"
       ],
       "notes": "Gangguan jaringan lab dinyatakan dengan 'sambungan online'; tanpa jaringan/lan/internet/koneksi/wifi.",
-      "top_similarity": 0.39508432149887085,
+      "top_similarity": 0.3950842618942261,
       "ranked_docs": [
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c001",
-          "similarity": 0.39508432149887085
+          "similarity": 0.3950842618942261
         },
         {
           "doc_id": "SOP-03",
@@ -530,25 +530,25 @@
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.24507838487625122
+          "similarity": 0.2450782060623169
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c001",
-          "similarity": 0.23406940698623657
+          "similarity": 0.2340693473815918
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.23130834102630615
+          "similarity": 0.23130810260772705
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.22772639989852905
+          "similarity": 0.22772622108459473
         },
         {
           "doc_id": "KB-10",
@@ -560,49 +560,49 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.21836704015731812
+          "similarity": 0.2183668613433838
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.21256494522094727
+          "similarity": 0.21256476640701294
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.1590965986251831
+          "similarity": 0.159096360206604
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.1476421356201172
+          "similarity": 0.14764201641082764
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c000",
-          "similarity": 0.1350218653678894
+          "similarity": 0.13502180576324463
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c000",
-          "similarity": 0.13054251670837402
+          "similarity": 0.13054245710372925
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.10749942064285278
+          "similarity": 0.10749936103820801
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": -0.014848947525024414
+          "similarity": -0.014849185943603516
         }
       ]
     },
@@ -614,61 +614,61 @@
         "SOP-04"
       ],
       "notes": "Fasilitas penunjang umum (kran air/sanitasi) tanpa kata toilet/wastafel/pintu.",
-      "top_similarity": 0.4368070363998413,
+      "top_similarity": 0.43680697679519653,
       "ranked_docs": [
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.4368070363998413
+          "similarity": 0.43680697679519653
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c000",
-          "similarity": 0.3547890782356262
+          "similarity": 0.354789137840271
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c001",
-          "similarity": 0.2853015661239624
+          "similarity": 0.2853015065193176
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c001",
-          "similarity": 0.2826389670372009
+          "similarity": 0.2826390862464905
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c002",
-          "similarity": 0.2822839617729187
+          "similarity": 0.2822839021682739
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.276019811630249
+          "similarity": 0.2760195732116699
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.2587008476257324
+          "similarity": 0.25870078802108765
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c001",
-          "similarity": 0.24267280101776123
+          "similarity": 0.2426726222038269
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c001",
-          "similarity": 0.23752892017364502
+          "similarity": 0.23752886056900024
         },
         {
           "doc_id": "KB-09",
@@ -680,31 +680,31 @@
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c001",
-          "similarity": 0.22578763961791992
+          "similarity": 0.22578752040863037
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c002",
-          "similarity": 0.20086181163787842
+          "similarity": 0.20086169242858887
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.14491009712219238
+          "similarity": 0.1449100375175476
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c002",
-          "similarity": 0.13764828443527222
+          "similarity": 0.13764822483062744
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.07789361476898193
+          "similarity": 0.07789367437362671
         }
       ]
     },
@@ -717,13 +717,13 @@
         "KB-10"
       ],
       "notes": "Korsleting panel server; SOP-05 utama, KB-10 (K3 kelistrikan) relevan. Tanpa kata listrik/korsleting/mcb.",
-      "top_similarity": 0.3947798013687134,
+      "top_similarity": 0.39477962255477905,
       "ranked_docs": [
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c000",
-          "similarity": 0.3947798013687134
+          "similarity": 0.39477962255477905
         },
         {
           "doc_id": "SOP-03",
@@ -735,13 +735,13 @@
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.36459314823150635
+          "similarity": 0.3645932078361511
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.34747791290283203
+          "similarity": 0.34747785329818726
         },
         {
           "doc_id": "SOP-01",
@@ -753,13 +753,13 @@
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c001",
-          "similarity": 0.32929784059524536
+          "similarity": 0.32929790019989014
         },
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.31628698110580444
+          "similarity": 0.3162870407104492
         },
         {
           "doc_id": "KB-12",
@@ -771,7 +771,7 @@
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c002",
-          "similarity": 0.29770517349243164
+          "similarity": 0.2977052927017212
         },
         {
           "doc_id": "KB-11",
@@ -789,25 +789,25 @@
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.24768251180648804
+          "similarity": 0.24768245220184326
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c001",
-          "similarity": 0.2472825050354004
+          "similarity": 0.24728238582611084
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.20843642950057983
+          "similarity": 0.20843631029129028
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.1724008321762085
+          "similarity": 0.17240089178085327
         }
       ]
     },
@@ -831,25 +831,25 @@
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.4482123851776123
+          "similarity": 0.44821232557296753
         },
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c001",
-          "similarity": 0.4312191605567932
+          "similarity": 0.431219220161438
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.41754573583602905
+          "similarity": 0.4175456762313843
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c002",
-          "similarity": 0.39539438486099243
+          "similarity": 0.395394504070282
         },
         {
           "doc_id": "KB-10",
@@ -861,7 +861,7 @@
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c002",
-          "similarity": 0.36976516246795654
+          "similarity": 0.36976534128189087
         },
         {
           "doc_id": "SOP-05",
@@ -873,13 +873,13 @@
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.3673020005226135
+          "similarity": 0.3673018217086792
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.3130533695220947
+          "similarity": 0.3130532503128052
         },
         {
           "doc_id": "KB-09",
@@ -891,25 +891,25 @@
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.2943929433822632
+          "similarity": 0.29439282417297363
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c002",
-          "similarity": 0.2815484404563904
+          "similarity": 0.28154832124710083
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.26251816749572754
+          "similarity": 0.2625182867050171
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c000",
-          "similarity": 0.2523934841156006
+          "similarity": 0.25239360332489014
         }
       ]
     },
@@ -933,85 +933,85 @@
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.40653055906295776
+          "similarity": 0.40653038024902344
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c002",
-          "similarity": 0.3441256284713745
+          "similarity": 0.3441256880760193
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.3306282162666321
+          "similarity": 0.33062809705734253
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c002",
-          "similarity": 0.3299255967140198
+          "similarity": 0.32992565631866455
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.31915467977523804
+          "similarity": 0.31915462017059326
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c002",
-          "similarity": 0.2910955548286438
+          "similarity": 0.29109543561935425
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.2865794897079468
+          "similarity": 0.286579430103302
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.2834894061088562
+          "similarity": 0.2834893465042114
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c000",
-          "similarity": 0.26123225688934326
+          "similarity": 0.2612321376800537
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c002",
-          "similarity": 0.24592357873916626
+          "similarity": 0.24592363834381104
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.22186791896820068
+          "similarity": 0.2218678593635559
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.20650649070739746
+          "similarity": 0.2065063714981079
         },
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.20047736167907715
+          "similarity": 0.20047718286514282
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.10068196058273315
+          "similarity": 0.10068190097808838
         }
       ]
     },
@@ -1035,13 +1035,13 @@
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.45004725456237793
+          "similarity": 0.4500473737716675
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c002",
-          "similarity": 0.4205179214477539
+          "similarity": 0.4205179810523987
         },
         {
           "doc_id": "SOP-01",
@@ -1053,19 +1053,19 @@
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.4150104522705078
+          "similarity": 0.41501033306121826
         },
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c001",
-          "similarity": 0.405714213848114
+          "similarity": 0.40571415424346924
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.4011024236679077
+          "similarity": 0.4011024832725525
         },
         {
           "doc_id": "KB-13",
@@ -1077,19 +1077,19 @@
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.3487178087234497
+          "similarity": 0.3487178683280945
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.34748971462249756
+          "similarity": 0.347489595413208
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.33506304025650024
+          "similarity": 0.335063099861145
         },
         {
           "doc_id": "SOP-03",
@@ -1107,13 +1107,13 @@
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.22785848379135132
+          "similarity": 0.22785842418670654
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.2208796739578247
+          "similarity": 0.22087961435317993
         }
       ]
     },
@@ -1127,67 +1127,67 @@
         "KB-13"
       ],
       "notes": "Kueri sangat umum. Dianggap berhasil bila salah satu dokumen terkait (SOP perangkat lab, panduan pelaporan, perangkat cadangan) muncul di top-3.",
-      "top_similarity": 0.582262396812439,
+      "top_similarity": 0.5822625160217285,
       "ranked_docs": [
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.582262396812439
+          "similarity": 0.5822625160217285
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.4899100661277771
+          "similarity": 0.4899101257324219
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c002",
-          "similarity": 0.42969846725463867
+          "similarity": 0.4296988248825073
         },
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c001",
-          "similarity": 0.41344785690307617
+          "similarity": 0.4134479761123657
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c000",
-          "similarity": 0.3993849754333496
+          "similarity": 0.39938509464263916
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.3969297409057617
+          "similarity": 0.3969298005104065
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.3914635181427002
+          "similarity": 0.39146363735198975
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.38441479206085205
+          "similarity": 0.3844148516654968
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c000",
-          "similarity": 0.349902868270874
+          "similarity": 0.3499029278755188
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c000",
-          "similarity": 0.32629626989364624
+          "similarity": 0.3262963891029358
         },
         {
           "doc_id": "KB-15",
@@ -1199,25 +1199,25 @@
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.3131387233734131
+          "similarity": 0.31313884258270264
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c002",
-          "similarity": 0.3095276355743408
+          "similarity": 0.30952775478363037
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.27921658754348755
+          "similarity": 0.2792167067527771
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.2129310965538025
+          "similarity": 0.21293121576309204
         }
       ]
     },
@@ -1231,19 +1231,19 @@
         "KB-09"
       ],
       "notes": "Menyinggung kebijakan lab saat ujian, pembagian teknisi, dan prioritas/eskalasi.",
-      "top_similarity": 0.528111457824707,
+      "top_similarity": 0.5281113982200623,
       "ranked_docs": [
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.528111457824707
+          "similarity": 0.5281113982200623
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.4798092842102051
+          "similarity": 0.479809045791626
         },
         {
           "doc_id": "SOP-05",
@@ -1255,25 +1255,25 @@
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.45373547077178955
+          "similarity": 0.4537352919578552
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c002",
-          "similarity": 0.4394439458847046
+          "similarity": 0.4394438862800598
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c002",
-          "similarity": 0.4193704128265381
+          "similarity": 0.4193703532218933
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c001",
-          "similarity": 0.4091843366622925
+          "similarity": 0.40918439626693726
         },
         {
           "doc_id": "KB-10",
@@ -1291,7 +1291,7 @@
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.40302276611328125
+          "similarity": 0.4030227065086365
         },
         {
           "doc_id": "SOP-04",
@@ -1309,7 +1309,7 @@
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.3141798973083496
+          "similarity": 0.31418001651763916
         },
         {
           "doc_id": "SOP-08",
@@ -1331,55 +1331,55 @@
       "type": "ood_far",
       "expected_doc_ids": [],
       "notes": "Topik kuliner, sangat jauh dari domain.",
-      "top_similarity": 0.041644155979156494,
+      "top_similarity": 0.04164409637451172,
       "ranked_docs": [
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c000",
-          "similarity": 0.041644155979156494
+          "similarity": 0.04164409637451172
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.038411498069763184
+          "similarity": 0.038411617279052734
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.022826671600341797
+          "similarity": 0.022826731204986572
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c001",
-          "similarity": 0.021133124828338623
+          "similarity": 0.0211331844329834
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.013798177242279053
+          "similarity": 0.013798236846923828
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.012497127056121826
+          "similarity": 0.012497246265411377
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c001",
-          "similarity": 0.007612943649291992
+          "similarity": 0.007613003253936768
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c002",
-          "similarity": -0.011783480644226074
+          "similarity": -0.011783361434936523
         },
         {
           "doc_id": "KB-09",
@@ -1397,13 +1397,13 @@
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": -0.04683494567871094
+          "similarity": -0.04683482646942139
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c001",
-          "similarity": -0.05439579486846924
+          "similarity": -0.05439567565917969
         },
         {
           "doc_id": "KB-11",
@@ -1421,7 +1421,7 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c001",
-          "similarity": -0.06581759452819824
+          "similarity": -0.06581747531890869
         }
       ]
     },
@@ -1431,97 +1431,97 @@
       "type": "ood_far",
       "expected_doc_ids": [],
       "notes": "Topik olahraga.",
-      "top_similarity": 0.30436766147613525,
+      "top_similarity": 0.3043677806854248,
       "ranked_docs": [
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c002",
-          "similarity": 0.30436766147613525
+          "similarity": 0.3043677806854248
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.26948976516723633
+          "similarity": 0.2694898843765259
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c002",
-          "similarity": 0.2645251750946045
+          "similarity": 0.26452529430389404
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c002",
-          "similarity": 0.2590608596801758
+          "similarity": 0.25906097888946533
         },
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c002",
-          "similarity": 0.24772971868515015
+          "similarity": 0.24772965908050537
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.230099618434906
+          "similarity": 0.23009967803955078
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c000",
-          "similarity": 0.22952979803085327
+          "similarity": 0.22952985763549805
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c000",
-          "similarity": 0.22265410423278809
+          "similarity": 0.22265422344207764
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c002",
-          "similarity": 0.2172602415084839
+          "similarity": 0.21726036071777344
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c001",
-          "similarity": 0.192590594291687
+          "similarity": 0.19259071350097656
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c003",
-          "similarity": 0.16751670837402344
+          "similarity": 0.167516827583313
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c001",
-          "similarity": 0.14083343744277954
+          "similarity": 0.14083361625671387
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.1279757022857666
+          "similarity": 0.1279759407043457
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c000",
-          "similarity": 0.12302416563034058
+          "similarity": 0.12302422523498535
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.10980653762817383
+          "similarity": 0.10980665683746338
         }
       ]
     },
@@ -1531,25 +1531,25 @@
       "type": "ood_far",
       "expected_doc_ids": [],
       "notes": "Topik pertanian.",
-      "top_similarity": 0.22244703769683838,
+      "top_similarity": 0.22244685888290405,
       "ranked_docs": [
         {
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.22244703769683838
+          "similarity": 0.22244685888290405
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c001",
-          "similarity": 0.20558279752731323
+          "similarity": 0.20558243989944458
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c002",
-          "similarity": 0.16535550355911255
+          "similarity": 0.16535544395446777
         },
         {
           "doc_id": "SOP-08",
@@ -1561,25 +1561,25 @@
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c000",
-          "similarity": 0.1514216661453247
+          "similarity": 0.15142184495925903
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.14881354570388794
+          "similarity": 0.14881348609924316
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c001",
-          "similarity": 0.14711719751358032
+          "similarity": 0.14711707830429077
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c002",
-          "similarity": 0.14415192604064941
+          "similarity": 0.1441517472267151
         },
         {
           "doc_id": "KB-12",
@@ -1591,37 +1591,37 @@
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.12295126914978027
+          "similarity": 0.12295132875442505
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c001",
-          "similarity": 0.11826324462890625
+          "similarity": 0.11826306581497192
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.09353357553482056
+          "similarity": 0.09353351593017578
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.07522034645080566
+          "similarity": 0.07522022724151611
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c000",
-          "similarity": 0.05285382270812988
+          "similarity": 0.05285370349884033
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c002",
-          "similarity": 0.041093289852142334
+          "similarity": 0.04109317064285278
         }
       ]
     },
@@ -1631,31 +1631,31 @@
       "type": "ood_far",
       "expected_doc_ids": [],
       "notes": "Topik perjalanan.",
-      "top_similarity": 0.47086620330810547,
+      "top_similarity": 0.4708663821220398,
       "ranked_docs": [
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c002",
-          "similarity": 0.47086620330810547
+          "similarity": 0.4708663821220398
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c002",
-          "similarity": 0.2993401885032654
+          "similarity": 0.29934024810791016
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c002",
-          "similarity": 0.23103272914886475
+          "similarity": 0.23103302717208862
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c002",
-          "similarity": 0.19756388664245605
+          "similarity": 0.1975640058517456
         },
         {
           "doc_id": "SOP-04",
@@ -1667,61 +1667,61 @@
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c000",
-          "similarity": 0.17206525802612305
+          "similarity": 0.17206543684005737
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c002",
-          "similarity": 0.16935163736343384
+          "similarity": 0.1693516969680786
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c000",
-          "similarity": 0.16386383771896362
+          "similarity": 0.1638641357421875
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c003",
-          "similarity": 0.15915119647979736
+          "similarity": 0.1591513752937317
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.15294384956359863
+          "similarity": 0.1529441475868225
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c002",
-          "similarity": 0.14287513494491577
+          "similarity": 0.14287525415420532
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c001",
-          "similarity": 0.11390328407287598
+          "similarity": 0.1139034628868103
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c002",
-          "similarity": 0.10853022336959839
+          "similarity": 0.10853040218353271
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c001",
-          "similarity": 0.10760939121246338
+          "similarity": 0.10760951042175293
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c001",
-          "similarity": 0.037869036197662354
+          "similarity": 0.03786909580230713
         }
       ]
     },
@@ -1731,19 +1731,19 @@
       "type": "ood_near",
       "expected_doc_ids": [],
       "notes": "Urusan kampus tetapi bukan fasilitas/pemeliharaan.",
-      "top_similarity": 0.24176537990570068,
+      "top_similarity": 0.24176526069641113,
       "ranked_docs": [
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.24176537990570068
+          "similarity": 0.24176526069641113
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c002",
-          "similarity": 0.2325758934020996
+          "similarity": 0.23257577419281006
         },
         {
           "doc_id": "KB-14",
@@ -1755,49 +1755,49 @@
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c000",
-          "similarity": 0.22563236951828003
+          "similarity": 0.22563230991363525
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.19330263137817383
+          "similarity": 0.19330251216888428
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c000",
-          "similarity": 0.19093477725982666
+          "similarity": 0.19093459844589233
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c000",
-          "similarity": 0.16856467723846436
+          "similarity": 0.16856461763381958
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.14533716440200806
+          "similarity": 0.14533710479736328
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.1203187108039856
+          "similarity": 0.12031865119934082
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c000",
-          "similarity": 0.11792361736297607
+          "similarity": 0.1179235577583313
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c000",
-          "similarity": 0.08317214250564575
+          "similarity": 0.08317196369171143
         },
         {
           "doc_id": "SOP-02",
@@ -1809,19 +1809,19 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.06661331653594971
+          "similarity": 0.06661313772201538
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.055937767028808594
+          "similarity": 0.05593770742416382
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.00991976261138916
+          "similarity": 0.009919583797454834
         }
       ]
     },
@@ -1831,13 +1831,13 @@
       "type": "ood_near",
       "expected_doc_ids": [],
       "notes": "Urusan akademik; kosakata kampus mirip korpus.",
-      "top_similarity": 0.614784300327301,
+      "top_similarity": 0.6147842407226562,
       "ranked_docs": [
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.614784300327301
+          "similarity": 0.6147842407226562
         },
         {
           "doc_id": "SOP-05",
@@ -1849,73 +1849,73 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c002",
-          "similarity": 0.5744245052337646
+          "similarity": 0.5744243860244751
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c002",
-          "similarity": 0.5684040188789368
+          "similarity": 0.5684040784835815
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.5586428046226501
+          "similarity": 0.5586427450180054
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c003",
-          "similarity": 0.5455976128578186
+          "similarity": 0.5455977320671082
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.5362446904182434
+          "similarity": 0.5362448692321777
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c002",
-          "similarity": 0.521218478679657
+          "similarity": 0.5212182998657227
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.5021051168441772
+          "similarity": 0.502105176448822
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c002",
-          "similarity": 0.48508572578430176
+          "similarity": 0.4850859045982361
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c002",
-          "similarity": 0.46704936027526855
+          "similarity": 0.4670495390892029
         },
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c001",
-          "similarity": 0.46372270584106445
+          "similarity": 0.463722825050354
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.44812697172164917
+          "similarity": 0.4481270909309387
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c000",
-          "similarity": 0.4187675714492798
+          "similarity": 0.4187678098678589
         },
         {
           "doc_id": "SOP-07",
@@ -1931,55 +1931,55 @@
       "type": "ood_near",
       "expected_doc_ids": [],
       "notes": "Kata 'prosedur' sangat mirip gaya SOP; potensi false accept.",
-      "top_similarity": 0.34630393981933594,
+      "top_similarity": 0.3463039994239807,
       "ranked_docs": [
         {
           "doc_id": "KB-12",
           "title": "Kebijakan Penggunaan Lab saat Praktikum & Ujian",
           "chunk_id": "KB-12-c000",
-          "similarity": 0.34630393981933594
+          "similarity": 0.3463039994239807
         },
         {
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c002",
-          "similarity": 0.3427302837371826
+          "similarity": 0.34273022413253784
         },
         {
           "doc_id": "SOP-06",
           "title": "Komputer Laboratorium & Periferal",
           "chunk_id": "SOP-06-c001",
-          "similarity": 0.30414658784866333
+          "similarity": 0.3041467070579529
         },
         {
           "doc_id": "KB-11",
           "title": "Panduan Pelaporan Tiket & Daftar Ruang Valid",
           "chunk_id": "KB-11-c000",
-          "similarity": 0.3001686930656433
+          "similarity": 0.30016863346099854
         },
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c002",
-          "similarity": 0.2959217429161072
+          "similarity": 0.29592186212539673
         },
         {
           "doc_id": "SOP-03",
           "title": "Gangguan Jaringan Komputer / LAN Laboratorium",
           "chunk_id": "SOP-03-c001",
-          "similarity": 0.25834131240844727
+          "similarity": 0.2583412528038025
         },
         {
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c000",
-          "similarity": 0.25030994415283203
+          "similarity": 0.2503100037574768
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c001",
-          "similarity": 0.24759525060653687
+          "similarity": 0.24759536981582642
         },
         {
           "doc_id": "KB-13",
@@ -1991,37 +1991,37 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c000",
-          "similarity": 0.21889585256576538
+          "similarity": 0.21889591217041016
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c000",
-          "similarity": 0.2140302062034607
+          "similarity": 0.21403038501739502
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c001",
-          "similarity": 0.18639636039733887
+          "similarity": 0.18639624118804932
         },
         {
           "doc_id": "SOP-07",
           "title": "Idea Hub & Layar Presentasi Interaktif",
           "chunk_id": "SOP-07-c002",
-          "similarity": 0.1800704002380371
+          "similarity": 0.18007028102874756
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.15942174196243286
+          "similarity": 0.15942168235778809
         },
         {
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c000",
-          "similarity": 0.1519756317138672
+          "similarity": 0.15197575092315674
         }
       ]
     },
@@ -2031,13 +2031,13 @@
       "type": "ood_near",
       "expected_doc_ids": [],
       "notes": "Urusan akademik kampus.",
-      "top_similarity": 0.32433444261550903,
+      "top_similarity": 0.3243345022201538,
       "ranked_docs": [
         {
           "doc_id": "SOP-01",
           "title": "Penanganan Proyektor/Infokus Rusak",
           "chunk_id": "SOP-01-c002",
-          "similarity": 0.32433444261550903
+          "similarity": 0.3243345022201538
         },
         {
           "doc_id": "KB-11",
@@ -2055,13 +2055,13 @@
           "doc_id": "KB-14",
           "title": "Kualifikasi & Pembagian Tugas Teknisi",
           "chunk_id": "KB-14-c001",
-          "similarity": 0.28441572189331055
+          "similarity": 0.28441566228866577
         },
         {
           "doc_id": "SOP-05",
           "title": "Kelistrikan & Panel Server FITE",
           "chunk_id": "SOP-05-c000",
-          "similarity": 0.27772343158721924
+          "similarity": 0.2777233123779297
         },
         {
           "doc_id": "KB-12",
@@ -2073,7 +2073,7 @@
           "doc_id": "SOP-04",
           "title": "Kerusakan Fasilitas Penunjang Umum",
           "chunk_id": "SOP-04-c002",
-          "similarity": 0.2712479829788208
+          "similarity": 0.27124810218811035
         },
         {
           "doc_id": "SOP-06",
@@ -2085,25 +2085,25 @@
           "doc_id": "KB-09",
           "title": "Kebijakan SLA, Prioritas & Eskalasi Tiket",
           "chunk_id": "KB-09-c001",
-          "similarity": 0.26657867431640625
+          "similarity": 0.2665787935256958
         },
         {
           "doc_id": "KB-13",
           "title": "Prosedur Perangkat Cadangan & Gudang IT",
           "chunk_id": "KB-13-c000",
-          "similarity": 0.2625886797904968
+          "similarity": 0.2625887393951416
         },
         {
           "doc_id": "KB-15",
           "title": "Siklus Status Tiket & Penanganan Laporan Duplikat",
           "chunk_id": "KB-15-c002",
-          "similarity": 0.24587202072143555
+          "similarity": 0.2458721399307251
         },
         {
           "doc_id": "SOP-02",
           "title": "Penanganan AC Tidak Dingin / Bermasalah",
           "chunk_id": "SOP-02-c000",
-          "similarity": 0.2328660488128662
+          "similarity": 0.2328662872314453
         },
         {
           "doc_id": "SOP-07",
@@ -2115,13 +2115,13 @@
           "doc_id": "SOP-08",
           "title": "Kamera Pengawas (CCTV) Laboratorium",
           "chunk_id": "SOP-08-c000",
-          "similarity": 0.21633011102676392
+          "similarity": 0.21633034944534302
         },
         {
           "doc_id": "KB-10",
           "title": "Keselamatan Kerja (K3) Kelistrikan & Lab",
           "chunk_id": "KB-10-c000",
-          "similarity": 0.1632939577102661
+          "similarity": 0.16329389810562134
         }
       ]
     }

@@ -56,8 +56,12 @@ def test_edge_case_over_capacity_shift_rejection():
 
 
 def test_edge_case_emergency_surge():
+    from navigation.graph import FITE_UNIFIED_GRAPH
+
     scenarios = get_edge_case_scenarios()
     tickets, techs = scenarios["emergency_surge"]
+    for t in tickets:
+        assert t.location in FITE_UNIFIED_GRAPH, f"Lokasi surge tidak valid: {t.location}"
 
     csp_sol = run_csp_solver(tickets, techs)
     assert csp_sol.is_valid

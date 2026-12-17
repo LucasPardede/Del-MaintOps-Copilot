@@ -172,20 +172,21 @@ def get_edge_case_scenarios() -> Dict[str, Tuple[List[MaintenanceTicket], List[T
         )
     ]
 
-    # Skenario 2: Emergency Surge (Lonjakan Darurat Serentak)
+    # Skenario 2: Emergency Surge (Lonjakan Darurat Serentak pada ruang FITE valid)
+    surge_rooms = ["Labkom 713", "Kelas 711", "Labkom 714", "Kelas 712", "Labkom 725", "Kelas 721"]
     surge_tickets = [
         MaintenanceTicket(
             ticket_id=f"SURGE-{i+1:02d}",
-            location=f"Labkom 7{20+i}",
+            location=surge_rooms[i],
             facility="Mati Listrik" if i % 2 == 0 else "Proyektor",
-            issue_description=f"Kerusakan darurat ruang 7{20+i}",
+            issue_description=f"Kerusakan darurat {surge_rooms[i]}",
             request_time=base_date + timedelta(minutes=i * 5),
             urgency=UrgencyLevel.TINGGI,
             sla_hours=2,
             estimated_duration_minutes=40,
             required_skill=SkillCategory.ELECTRICAL if i % 2 == 0 else SkillCategory.AV,
         )
-        for i in range(6)
+        for i in range(len(surge_rooms))
     ]
 
     # Skenario 3: Single Technician Under Heavy Load

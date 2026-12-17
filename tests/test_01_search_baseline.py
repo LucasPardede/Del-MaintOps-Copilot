@@ -67,6 +67,12 @@ def test_ucs_start_equals_goal_and_unreachable():
     bad_path, bad_cost = uniform_cost_search(FITE_UNIFIED_GRAPH, "Posko Teknisi", "Lokasi Tidak Ada")
     assert bad_path is None and bad_cost == float("inf")
 
+    same_bad_path, same_bad_cost = uniform_cost_search(FITE_UNIFIED_GRAPH, "Lokasi Tidak Ada", "Lokasi Tidak Ada")
+    assert same_bad_path is None and same_bad_cost == float("inf")
+
+    astar_bad_path, astar_bad_cost = a_star_search(FITE_UNIFIED_GRAPH, "Lokasi Tidak Ada", "Lokasi Tidak Ada")
+    assert astar_bad_path is None and astar_bad_cost == float("inf")
+
 
 def test_a_star_matches_ucs_cost_on_all_reachable_pairs():
     for goal in FITE_UNIFIED_GRAPH:
@@ -105,3 +111,13 @@ def test_multi_ticket_dispatch_ucs_equals_a_star_and_respects_priority():
     service_actions = [a for a in astar_acts if a.startswith("Service(")]
     assert service_actions[0].startswith("Service(TK-HIGH")
     assert service_actions[1].startswith("Service(TK-LOW")
+
+
+def test_multi_ticket_dispatch_unreachable_terminates_cleanly():
+    specs = [
+        DispatchTicketSpec("TK-BAD", "Gedung Asing", priority_rank=3, duration_minutes=20, sla_minutes=120),
+    ]
+    acts, cost, explored = multi_ticket_dispatch_search(
+        FITE_UNIFIED_GRAPH, "Posko Teknisi", specs, use_a_star=True
+    )
+    assert acts is None and cost == float("inf") and explored == 1

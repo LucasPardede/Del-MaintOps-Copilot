@@ -290,7 +290,32 @@ class CSPSolver:
         tech_queues: Dict[str, List[MaintenanceTicket]] = {tid: [] for tid in self.problem.technicians}
         tech_service_mins: Dict[str, int] = {tid: 0 for tid in self.problem.technicians}
 
-        result = self._backtrack(raw_assignment, working_domains, tech_queues, tech_service_mins, base_start)
+        # Fase 1: Wajib 0 keterlambatan SLA (Hard Feasibility)
+        result = self._backtrack(
+            raw_assignment,
+            working_domains,
+            tech_queues,
+            tech_service_mins,
+            base_start,
+            require_zero_lateness=True,
+        )
+
+        # Fase 2 (Fallback): Jika tidak ada jadwal dengan 0 lateness, cari jadwal terbaik patuh shift/skill
+        if result is None:
+            self.backtrack_count = 0
+            fallback_domains: Dict[str, List[str]] = {
+                v: list(d) for v, d in self.problem.domains.items()
+            }
+            if self.problem.ac3_ok if hasattr(self.problem, "ac3_ok") else self.ac3(fallback_domains):
+                result = self._backtrack(
+                    {},
+                    fallback_domains,
+                    {tid: [] for tid in self.problem.technicians},
+                    {tid: 0 for tid in self.problem.technicians},
+                    base_start,
+                    require_zero_lateness=False,
+                )
+
         elapsed_ms = (time.perf_counter() - self.start_time) * 1000
 
         if result is None:
@@ -308,6 +333,7 @@ class CSPSolver:
         tech_queues: Dict[str, List[MaintenanceTicket]],
         tech_service_mins: Dict[str, int],
         base_start: datetime,
+        require_zero_lateness: bool = True,
     ) -> Optional[Dict[str, str]]:
         if len(assignment) == len(self.problem.variables):
             return assignment
@@ -333,12 +359,23 @@ class CSPSolver:
             pruned_trail: List[Tuple[str, List[str]]] = []
             inference_ok = True
 
-            if self.problem.enforce_shift_capacity:
-                # Hitung sisa waktu shift aktual termasuk estimasi travel
-                cur_work, _, _ = self._simulate_tech_queue(tech_id, tech_queues[tech_id], base_start)
+            cur_work, cur_lateness, _ = self._simulate_tech_queue(tech_id, tech_queues[tech_id], base_start)
+            if require_zero_lateness and cur_lateness > 0:
+                inference_ok = False
+            elif self.problem.enforce_shift_capacity:
                 if cur_work > tech.max_work_minutes:
                     inference_ok = False
                 else:
+                    # Cek kapasitas tersisa terhadap variabel singleton yang wajib ke tech_id
+                    reserved_singleton = sum(
+                        self.problem.ticket_by_id[v].estimated_duration_minutes
+                        for v in self.problem.variables
+                        if v not in assignment and domains[v] == [tech_id]
+                    )
+                    if cur_work + reserved_singleton > tech.max_work_minutes:
+                        inference_ok = False
+
+                if inference_ok:
                     remaining_cap = tech.max_work_minutes - cur_work
                     for nb in self.problem.neighbors[var]:
                         if nb in assignment:
@@ -353,7 +390,14 @@ class CSPSolver:
                                 break
 
             if inference_ok:
-                result = self._backtrack(assignment, domains, tech_queues, tech_service_mins, base_start)
+                result = self._backtrack(
+                    assignment,
+                    domains,
+                    tech_queues,
+                    tech_service_mins,
+                    base_start,
+                    require_zero_lateness=require_zero_lateness,
+                )
                 if result is not None:
                     return result
 
