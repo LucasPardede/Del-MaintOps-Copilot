@@ -124,13 +124,13 @@ footer {
   z-index: 40;
   height: 56px;
   min-height: 56px;
-  padding: 0 20px !important;
+  padding: 0 16px !important;
   background: var(--del-surface);
   border-bottom: 1px solid var(--del-border);
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 12px !important;
+  gap: 8px !important;
   flex-wrap: nowrap !important;
 }
 
@@ -198,14 +198,15 @@ footer {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--del-surface-alt);
   border: 1px solid var(--del-border);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--del-muted);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .del-status-dot {
@@ -258,9 +259,12 @@ footer {
 
 /* ==================== POPOVER PENGATURAN ==================== */
 #del-settings-popover {
-  max-width: 820px;
-  margin: 8px auto 0 auto !important;
-  padding: 10px 14px !important;
+  position: fixed;
+  top: 62px;
+  right: 16px;
+  z-index: 65;
+  width: min(440px, calc(100vw - 24px));
+  padding: 12px 14px !important;
   background: var(--del-surface) !important;
   border: 1px solid var(--del-border) !important;
   border-radius: 12px !important;
@@ -969,11 +973,369 @@ a:focus-visible {
   }
 }
 
+/* Pesan proses (akordeon dalam chat via Gradio metadata) */
+#del-chatbot .message.thought,
+#del-chatbot .thought {
+  background: var(--del-surface-alt) !important;
+  border: 1px solid var(--del-border) !important;
+  border-radius: 12px !important;
+  padding: 6px 12px !important;
+  font-size: 0.84rem !important;
+  color: var(--del-muted) !important;
+  box-shadow: none !important;
+}
+
+/* ==================== KARTU HASIL TERSTRUKTUR (cards.py) ==================== */
+.del-res-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--del-border);
+  background: var(--del-surface);
+  color: var(--del-text);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.del-card-err {
+  border-color: rgba(220, 38, 38, 0.35);
+  background: var(--del-err-bg);
+  color: var(--del-err-fg);
+}
+
+.del-card-banner {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  display: inline-block;
+}
+
+.del-card-banner-ok { background: var(--del-ok-bg); color: var(--del-ok-fg); }
+.del-card-banner-warn { background: var(--del-warn-bg); color: var(--del-warn-fg); }
+
+.del-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.del-ticket-id {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--del-navy);
+}
+
+.del-card-place {
+  font-weight: 600;
+  color: var(--del-text);
+}
+
+.del-urg-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.del-urg-kritis { background: #dc2626; color: #ffffff; }
+.del-urg-tinggi { background: var(--del-warn-bg); color: var(--del-warn-fg); }
+.del-urg-sedang { background: var(--del-info-bg); color: var(--del-info-fg); }
+.del-urg-rendah { background: var(--del-ok-bg); color: var(--del-ok-fg); }
+
+.del-card-sub {
+  font-size: 0.8rem;
+  color: var(--del-muted);
+  margin-bottom: 6px;
+}
+
+.del-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--del-surface-alt);
+}
+
+.del-step-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--del-muted);
+}
+
+.del-step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--del-border);
+}
+
+.del-step-node.is-done {
+  color: var(--del-ok-fg);
+  background: var(--del-ok-bg);
+}
+
+.del-step-node.is-done .del-step-dot { background: #16a34a; }
+
+.del-step-node.is-active {
+  color: #ffffff;
+  background: var(--del-navy);
+  font-weight: 700;
+}
+
+.del-step-node.is-active .del-step-dot { background: #ffffff; }
+
+.del-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 0.81rem;
+  color: var(--del-muted);
+  margin-top: 4px;
+}
+
+.del-card-note, .del-card-hint {
+  margin-top: 6px;
+  font-size: 0.83rem;
+}
+
+.del-card-subhdr {
+  margin-top: 8px;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--del-muted);
+}
+
+.del-muted-sm {
+  font-size: 0.76rem;
+  color: var(--del-muted);
+}
+
+.del-route-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--del-surface-alt);
+  margin: 4px 0 6px 0;
+}
+
+.del-route-node {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--del-surface);
+  border: 1px solid var(--del-border);
+}
+
+.del-route-arrow {
+  color: var(--del-teal);
+  font-weight: 700;
+}
+
+.del-card-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+.del-card-table th, .del-card-table td {
+  text-align: left;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--del-border);
+  vertical-align: top;
+}
+
+.del-card-table th {
+  font-weight: 700;
+  color: var(--del-muted);
+  font-size: 0.75rem;
+}
+
+.del-cap-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.del-cap-track {
+  width: 64px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--del-border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.del-cap-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0d9488, #0f4c81);
+}
+
+.del-w-0 { width: 0%; }
+.del-w-10 { width: 10%; }
+.del-w-20 { width: 20%; }
+.del-w-30 { width: 30%; }
+.del-w-40 { width: 40%; }
+.del-w-50 { width: 50%; }
+.del-w-60 { width: 60%; }
+.del-w-70 { width: 70%; }
+.del-w-80 { width: 80%; }
+.del-w-90 { width: 90%; }
+.del-w-100 { width: 100%; }
+
+.del-eq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.del-eq-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--del-surface-alt);
+}
+
+.del-cited-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--del-border);
+}
+
+.del-cited-lbl {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--del-muted);
+}
+
+.del-cite-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--del-info-bg);
+  color: var(--del-info-fg) !important;
+  text-decoration: none !important;
+}
+
+.del-cite-pill:hover { filter: brightness(0.94); }
+
+/* ==================== PANEL TIKET, LAPOR CEPAT & SEGMENTED PERAN ==================== */
+.del-role-pills {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  background: var(--del-surface-alt) !important;
+  border: 1px solid var(--del-border) !important;
+  border-radius: 10px !important;
+  padding: 2px !important;
+}
+
+.del-role-pills .wrap {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 2px !important;
+}
+
+.del-role-pills label {
+  padding: 4px 9px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  font-size: 0.77rem !important;
+  font-weight: 600 !important;
+  color: var(--del-muted) !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+
+.del-role-pills label input[type="radio"] {
+  display: none !important;
+}
+
+.del-role-pills label.selected,
+.del-role-pills label:has(input:checked) {
+  background: var(--del-surface) !important;
+  color: var(--del-navy) !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1) !important;
+}
+
+#del-tickets-drawer {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(820px, calc(100vw - 24px));
+  max-height: 78vh;
+  overflow-y: auto;
+  padding: 14px 16px !important;
+  background: var(--del-surface) !important;
+  border: 1px solid var(--del-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16) !important;
+}
+
+#del-quick-report-box {
+  width: 100%;
+  max-width: 820px;
+  margin: 8px auto 0 auto !important;
+  padding: 12px 14px !important;
+  background: var(--del-surface) !important;
+  border: 1px solid var(--del-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--del-shadow) !important;
+}
+
 /* ==================== RESPONSIF MOBILE (<= 768px) ==================== */
 @media (max-width: 768px) {
   #del-topbar {
-    padding: 0 8px !important;
-    gap: 6px !important;
+    height: auto !important;
+    min-height: 48px;
+    padding: 4px 8px !important;
+    gap: 4px !important;
+    flex-wrap: wrap !important;
+  }
+  .del-role-pills {
+    order: 3;
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .del-role-pills label {
+    padding: 2px 8px !important;
+    font-size: 0.72rem !important;
+  }
+  .del-role-pills .wrap {
+    justify-content: center !important;
+    width: 100% !important;
   }
   .del-brand-bar {
     gap: 6px !important;
@@ -1107,8 +1469,10 @@ CUSTOM_JS = """
       const stp = tb.querySelector(".stop-button");
       if (stp && !stp.getAttribute("aria-label")) stp.setAttribute("aria-label", "Hentikan generasi");
     }
-    // Tampilkan tombol Stop hanya saat asisten sedang memproses (.del-typing atau opsi belum selesai)
-    const isGenerating = Boolean(document.querySelector("#del-chatbot .del-typing"));
+    // Tampilkan tombol Stop hanya saat asisten sedang memproses (.del-typing atau akordeon pending)
+    const isGenerating = Boolean(
+      document.querySelector("#del-chatbot .del-typing, #del-chatbot .pending")
+    );
     document.body.classList.toggle("del-generating", isGenerating);
   };
   applyAriaLabels();

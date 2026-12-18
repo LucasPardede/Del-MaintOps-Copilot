@@ -161,15 +161,16 @@ flowchart LR
     M --> OPT[CSP / GA]
 ```
 
-### Fitur Transparansi & Human-Agency
+### Fitur Transparansi, UX Modern & Human-Agency
 
 | Fitur | Keterangan | Implementasi |
 |---|---|---|
-| **Streaming Token & Progres Tahap** | Mengalirkan token jawaban bertahap via `generate_content_stream` (fallback pseudo-stream) beserta bar tahap *Memeriksa cakupan → Mencari SOP → Memanggil alat → Menyusun jawaban*. | `src/agent_core.py`, `src/ui/handlers.py` |
-| **Accordion Jejak ReAct (`<details>`)** | Ringkasan bahasa awam 1 kalimat per langkah + sub-accordion *Detail teknis* (Thought, Action JSON, Observation, latensi, badge *Self-Correction*). | `src/ui/renderers.py` |
-| **Sumber Rujukan Interaktif** | Kartu dokumen SOP lengkap dengan skor kemiripan, badge *Dikutip di jawaban*, cuplikan chunk, dan tautan pill `[DOC_ID - Judul]` di jawaban yang menyorot kartu terkait saat diklik. | `src/ui/renderers.py`, `src/ui/theme.py` |
-| **Status 7 Alat MCP & Kesehatan** | Status real-time 1 alat RAG + 6 alat FastMCP (`Siaga` / `Berjalan...` / `Sukses` / `Galat`, latensi, penanda `TULIS`) dan kesehatan API, ChromaDB, MCP, SQLite. | `src/ui/renderers.py`, `src/ui/runtime.py` |
-| **Human-in-the-Loop (HITL)** | Panel konfirmasi **Setujui & Jalankan / Tolak Aksi** sebelum `create_maintenance_ticket` dan `update_ticket_status` (default aktif), tombol **Stop**, dan **Percakapan Baru**. | `src/agent_core.py`, `src/ui/handlers.py` |
+| **Antarmuka Chat Satu Kolom** | Layout chat modern terpusat (`820px`), header tipis `56px` + chip status, empty state hero + 4 kartu *intent*, input dock menyatu (tombol Kirim/Stop, counter karakter `>=1800/2000`), mode terang & gelap. | `src/ui/layout.py`, `src/ui/theme.py` |
+| **Akordeon Proses & Streaming Token** | Mengalirkan token jawaban bertahap + akordeon proses dalam chat berbahasa awam tanpa jargon (`metadata` Gradio), sementara jejak ReAct & JSON mentah tetap utuh di Sidebar *Inspektur > Proses*. | `src/agent_core.py`, `src/ui/handlers.py` |
+| **Kartu Hasil Terstruktur & Sitasi** | Kartu HTML aman XSS untuk tiket (+ *stepper* 5 status), rute A*, teknisi & stok gudang, jadwal CSP/GA, galat ramah, serta pita sitasi terverifikasi yang menyorot kartu di *Inspektur > Sumber*. | `src/ui/cards.py`, `src/ui/renderers.py` |
+| **Slot-Filling, Lapor Cepat & Memori** | Laporan kurang detail memicu pertanyaan + chip cepat (`[[TANYA:...]]`), tersedia formulir *Lapor cepat*, resolusi rujukan (`"tiket tadi"`), chip konteks aktif, serta pemangkasan history > 8 giliran. | `src/agent_core.py`, `src/ui/handlers.py` |
+| **HITL Inline & Kontrol Pengguna** | Konfirmasi inline **Setujui & jalankan / Tolak / Ubah detail** sebelum ubah tiket (toggle di menu `⚙`), *follow-up chips* kontekstual, 👍/👎 (`logs/feedback.jsonl`), ulangi/hapus giliran, ekspor `.md`, drawer **Tiket**, dan mode peran (*Pelapor* / *Teknisi* / *Admin*). | `src/ui/handlers.py`, `src/ui/layout.py` |
+| **Gating Admin & Status MCP** | Status 7 alat + kesehatan subsistem di *Inspektur > Sistem*; tombol **Bangun Indeks SOP** & **Reset Data Tiket** hanya muncul saat `--admin` / `MAINTOPS_ADMIN=1`. | `app.py`, `src/ui/runtime.py` |
 
 ### Prasyarat & Peluncuran Lokal
 
@@ -190,31 +191,33 @@ flowchart LR
    # atau via Makefile:
    make run-app
    ```
-5. Opsi peluncuran & mode demo luring (`--mock` tanpa API key/kuota):
+5. Opsi peluncuran demo luring, pemeliharaan admin, & port:
    ```bash
-   uv run python app.py --mock
+   uv run python app.py --mock --no-warmup
+   uv run python app.py --mock --no-warmup --admin
    uv run python app.py --port 7860 --share
    ```
 
 ### Tangkapan Layar Dashboard
 
-- **Beranda & Jejak ReAct + Sitasi Interaktif (Desktop 1440px)**:
-  - ![Trace ReAct Skenario 1](docs/screenshots/desktop_01_s1_trace.png)
-  - ![Sumber Rujukan Interaktif](docs/screenshots/desktop_01b_s1_sources.png)
-- **Status Alat MCP & Konfirmasi Human-in-the-Loop**:
-  - ![Status Alat MCP](docs/screenshots/desktop_02_s2_mcp_status.png)
-  - ![Konfirmasi HITL](docs/screenshots/desktop_03a_hitl_confirm.png)
-- **Tampilan Mobile Responsif (390px)**:
-  - ![Mobile Skenario 1](docs/screenshots/mobile_01_s1_sop.png)
+- **Beranda Modern & 4 Kartu Intent (Desktop 1440px & Mobile 390px)**:
+  - ![Beranda Desktop](docs/screenshots/desktop_home.png)
+  - ![Beranda Mobile](docs/screenshots/mobile_home.png)
+- **Kartu Hasil Terstruktur, Akordeon Proses & Follow-Up Chips**:
+  - ![Kartu Tiket & Teknisi](docs/screenshots/desktop_cards_followup.png)
+- **Konfirmasi HITL Inline, Drawer Tiket & Mode Gelap + Sidebar Inspektur**:
+  - ![Konfirmasi HITL Inline](docs/screenshots/desktop_hitl_quick.png)
+  - ![Drawer Daftar Tiket](docs/screenshots/desktop_tickets_drawer.png)
+  - ![Mode Gelap & Inspektur](docs/screenshots/desktop_dark_inspector.png)
 
 ### Troubleshooting Singkat
 
-- **Badge header menampilkan *Indeks ChromaDB kosong (0 chunk)***: jalankan `uv run python scripts/build_index.py --reset` atau klik tombol **Bangun Indeks SOP** di tab *Status Alat MCP*.
-- **Error `API Key Gemini tidak ditemukan` / kuota 429**: periksa `GEMINI_API_KEY` di `.env`, atau luncurkan `python app.py --mock` untuk demo luring deterministik.
-- **Skenario 4 menolak transisi `Assigned -> Assigned`**: setelah menguji S4 di mode LIVE, klik tombol **Reset Data Tiket** pada tab *Status Alat MCP* untuk mengembalikan 10 tiket resmi ke status awal (`TK-020` kembali `Verified`).
+- **Badge header menampilkan *Indeks kosong***: jalankan `uv run python scripts/build_index.py --reset` atau luncurkan dengan `--admin` lalu klik tombol **Bangun Indeks SOP** di *Inspektur > Sistem*.
+- **Error `API Key Gemini tidak ditemukan` / kuota 429**: periksa `GEMINI_API_KEY` di `.env`, atau luncurkan `python app.py --mock --no-warmup` untuk demo luring deterministik.
+- **Skenario 4 menolak transisi `Assigned -> Assigned`**: setelah menguji S4 di mode LIVE, jalankan dengan `--admin` lalu klik **Reset Data Tiket** pada *Inspektur > Sistem* untuk mengembalikan 10 tiket resmi (`TK-020` kembali `Verified`).
 - **Detail log kesalahan**: catatan teknis tersimpan di `logs/app.log` (tidak ditampilkan sebagai stack trace ke pengguna).
 
-Dokumen terkait Milestone 5: [docs/m5_performance.md](docs/m5_performance.md), [docs/m5_rubric_traceability.md](docs/m5_rubric_traceability.md), dan [docs/m5_video_script_and_report_outline.md](docs/m5_video_script_and_report_outline.md).
+Dokumen terkait Milestone 5 & perombakan UI: [docs/10_ui_redesign.md](docs/10_ui_redesign.md), [docs/m5_performance.md](docs/m5_performance.md), [docs/m5_rubric_traceability.md](docs/m5_rubric_traceability.md), dan [docs/m5_video_script_and_report_outline.md](docs/m5_video_script_and_report_outline.md).
 
 ## Tim pengembang
 

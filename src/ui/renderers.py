@@ -13,7 +13,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from typing import Any, Dict, List, Optional, Sequence, Set
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from agent_core import WRITE_TOOLS, AgentResult, ThoughtStep
 
@@ -162,6 +162,79 @@ def summarize_step_plain(step: ThoughtStep) -> str:
         algo = str(args.get("algorithm", "csp")).upper()
         return f"Menjalankan optimasi jadwal penugasan teknisi menggunakan algoritma {algo}."
     return f"Menjalankan alat operasional '{name}'."
+
+
+def summarize_step_for_chat(step: ThoughtStep) -> Tuple[str, str]:
+    """
+    Menghasilkan `(judul_singkat, ringkasan_isi)` berbahasa awam tanpa istilah teknis
+    (tanpa nama tool/kode error mentah) untuk akordeon proses di dalam percakapan.
+    """
+    name = step.action_name or ""
+    args = step.action_args or {}
+    obs = step.observation or {}
+    sec = f"{max(0.0, float(step.latency_ms)) / 1000.0:.2f} detik"
+
+    if step.is_error:
+        err = obs.get("error") or {}
+        code = str(err.get("code") or "")
+        friendly_msg = str(err.get("message") or "Pemeriksaan awal perlu disesuaikan.").strip()
+        if code == "USER_DECLINED":
+            return ("Tindakan dibatalkan pengguna", f"Perubahan data tidak dijalankan atas pilihan Anda ({sec}).")
+        if code == "QUALIFICATION_VIOLATION":
+            return (
+                "Memeriksa kesesuaian keselamatan K3",
+                f"Teknisi awal belum memenuhi syarat keselamatan; menyiapkan penyesuaian ({sec}).",
+            )
+        if code == "DUPLICATE_CALL_BLOCKED":
+            return ("Melewati pengecekan berulang", f"Data pemeriksaan sudah tersedia di sesi ini ({sec}).")
+        return ("Menyesuaikan langkah pemeriksaan", f"{friendly_msg} ({sec}).")
+
+    if name == "search_sop_knowledge_base":
+        if obs.get("rejected_ood"):
+            return ("Memeriksa kesesuaian topik", f"Topik terdeteksi di luar cakupan fasilitas FITE ({sec}).")
+        q = str(args.get("query") or "").strip()
+        q_short = q[:42] + ("..." if len(q) > 42 else "")
+        title = f"Mencari panduan SOP: {q_short}" if q_short else "Mencari panduan SOP"
+        count = len(obs.get("results") or [])
+        body = f"Menemukan {count} rujukan SOP relevan ({sec})." if count else f"Pencarian panduan selesai ({sec})."
+    elif name == "check_ticket_status":
+        tid = args.get("ticket_id") or args.get("location") or args.get("status") or "tiket aktif"
+        title = f"Mengecek tiket {tid}"
+        cnt = len((obs.get("data") or {}).get("tickets") or [])
+        body = f"Memperoleh {cnt} data tiket terkait ({sec})."
+    elif name == "create_maintenance_ticket":
+        loc = args.get("location") or "lokasi FITE"
+        fac = args.get("facility") or "fasilitas"
+        if (obs.get("data") or {}).get("duplicate_detected"):
+            title = f"Menggabungkan ke tiket aktif ({loc})"
+            body = f"Laporan {fac} di {loc} sudah memiliki tiket aktif ({sec})."
+        else:
+            title = f"Mencatat tiket {fac} di {loc}"
+            body = f"Tiket kerusakan baru berhasil dicatat ({sec})."
+    elif name == "update_ticket_status":
+        tid = args.get("ticket_id") or "tiket"
+        st = args.get("new_status") or "status baru"
+        title = f"Memperbarui tiket {tid} ke {st}"
+        body = f"Status tiket {tid} telah diperbarui ({sec})."
+    elif name == "check_technician_and_equipment":
+        title = "Mengecek ketersediaan teknisi & stok"
+        body = f"Data kapasitas teknisi dan stok gudang siap ({sec})."
+    elif name == "calculate_sla_and_route":
+        dest = args.get("destination") or "ruang tujuan"
+        title = f"Menghitung rute tercepat ke {dest}"
+        tmin = (obs.get("data") or {}).get("travel_time_minutes")
+        body = f"Estimasi waktu tempuh {tmin} menit ({sec})." if tmin is not None else f"Rute berhasil dihitung ({sec})."
+    elif name == "optimize_maintenance_schedule":
+        title = "Menyusun jadwal optimal teknisi"
+        cnt = (obs.get("data") or {}).get("ticket_count")
+        body = f"Menjadwalkan {cnt} tiket aktif ({sec})." if cnt is not None else f"Jadwal penugasan selesai ({sec})."
+    else:
+        title = "Memproses pemeriksaan permintaan"
+        body = f"Selesai dalam {sec}."
+
+    if step.is_self_correction:
+        title = f"Memperbaiki langkah — {title}"
+    return title, body
 
 
 def render_header_html(

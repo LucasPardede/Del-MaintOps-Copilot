@@ -110,6 +110,25 @@ async def _run_submit(
     return outputs
 
 
+def _process_accordions(msgs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [
+        m for m in msgs
+        if isinstance(m, dict)
+        and m.get("role") == "assistant"
+        and isinstance(m.get("metadata"), dict)
+        and "id" in m["metadata"]
+    ]
+
+
+def _final_answer_msgs(msgs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [
+        m for m in msgs
+        if isinstance(m, dict)
+        and m.get("role") == "assistant"
+        and not m.get("metadata")
+    ]
+
+
 def test_gradio_create_app_smoke_and_admin_gating():
     demo_default, rt_default = create_app(mock_mode=True, auto_warmup=False, admin_mode=False)
     assert rt_default.mock_mode is True
@@ -145,11 +164,13 @@ def test_handler_streaming_trace_sources_and_tools_status():
     assert len(final) == 8
     chatbot_msgs, _, status_html, trace_html, sources_html, tools_html, header_html, next_state = final
 
-    assert len(chatbot_msgs) == 2
-    assert chatbot_msgs[0]["role"] == "user"
-    assert chatbot_msgs[1]["role"] == "assistant"
+    accordions = _process_accordions(chatbot_msgs)
+    answers = _final_answer_msgs(chatbot_msgs)
+    assert len(accordions) == 1
+    assert accordions[0]["metadata"]["status"] == "done"
+    assert len(answers) == 1
     # Sitasi interaktif dalam jawaban terhubung ke id kartu sumber
-    assert "(#source-card-SOP-01)" in chatbot_msgs[1]["content"]
+    assert "(#source-card-SOP-01)" in answers[0]["content"]
     assert "SOP-01" in status_html
     assert "Kelas 711" in status_html
     assert "<details class='del-trace-turn'" in trace_html
@@ -171,7 +192,9 @@ def test_handler_ood_query_displays_guard_badge_without_sources():
     final = outputs[-1]
     chatbot_msgs, _, _, trace_html, sources_html, _, _, _ = final
 
-    assert "di luar cakupan" in chatbot_msgs[1]["content"].lower()
+    answers = _final_answer_msgs(chatbot_msgs)
+    assert len(answers) == 1
+    assert "di luar cakupan" in answers[0]["content"].lower()
     assert "Di luar cakupan (ditolak guard)" in sources_html
     assert "source-card-" not in sources_html
     assert "guard cakupan" in trace_html.lower()
@@ -208,7 +231,15 @@ def test_handler_hitl_confirm_write_declined_blocks_db_mutation(isolated_ops_sto
     final = outputs[-1]
     chatbot_msgs, _, _, trace_html, _, tools_html, _, next_state = final
     assert next_state["pending_confirm"] is None
-    assert not any(m.get("options") for m in chatbot_msgs if isinstance(m, dict))
+    # Tidak ada tombol opsi HITL tersisa ("Setujui & jalankan" / "Tolak"); follow-up jawaban boleh hadir
+    remaining_opt_vals = [
+        o.get("value")
+        for m in chatbot_msgs
+        if isinstance(m, dict)
+        for o in (m.get("options") or [])
+    ]
+    assert "approve" not in remaining_opt_vals
+    assert "decline" not in remaining_opt_vals
     assert "dibatalkan" in chatbot_msgs[-1]["content"].lower()
     assert "USER_DECLINED" in trace_html
     assert "Galat" in tools_html
@@ -266,9 +297,10 @@ def test_handler_multiturn_followup_keeps_plain_history_without_html():
     chatbot_msgs = final2[0]
     next_state = final2[7]
 
-    assert len(chatbot_msgs) == 4
-    assert "TK-020" in chatbot_msgs[3]["content"]
-    assert "Verified" in chatbot_msgs[3]["content"]
+    answers = _final_answer_msgs(chatbot_msgs)
+    assert len(answers) == 2
+    assert "TK-020" in answers[1]["content"]
+    assert "Verified" in answers[1]["content"]
     assert len(next_state["history"]) == 4
 
 
