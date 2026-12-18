@@ -53,10 +53,18 @@ Artefak [docs/react_qa_traces_live.md](docs/react_qa_traces_live.md) merekam eva
 ## Struktur repositori
 
 ```text
+app.py                     # Entry point Dashboard Web Gradio (Milestone 5)
 src/
-├── agent_core.py          # Agen ReAct kanonik, RAG, OOD, verifikasi sitasi
+├── agent_core.py          # Agen ReAct kanonik (arun + astream), RAG, OOD, verifikasi sitasi
 ├── mcp_server.py          # Server FastMCP kanonik, enam alat operasional
 ├── copilot_cli.py         # CLI agen
+├── ui/                    # Paket antarmuka web Gradio (Milestone 5)
+│   ├── layout.py          # gr.Blocks 2 kolom responsif + tab inspeksi + HITL
+│   ├── handlers.py        # Async generator streaming, Stop, multi-turn, confirm_write
+│   ├── renderers.py       # Renderer HTML <details>, sumber rujukan, status 7 alat
+│   ├── runtime.py         # AppRuntime bersama + background warm-up ChromaDB
+│   ├── mock_client.py     # MockGenAIClient untuk mode --mock luring
+│   └── theme.py           # Tema kustom IT Del, CSS gelap-terang, JS sitasi interaktif
 ├── core/                  # Model domain
 ├── knowledge/             # Korpus, chunker, retrieval config, vector store
 ├── navigation/            # Graf FITE, UCS, A*
@@ -66,9 +74,11 @@ scripts/
 ├── build_index.py         # Bangun index ChromaDB dari data/corpus
 ├── benchmark_retrieval.py # Benchmark retrieval dan OOD
 └── run_qa_traces.py       # Trace QA mock atau Gemini live
-tests/                     # test_01 sampai test_12
-docs/react_qa_traces_live.md
-docs/retrieval_benchmark_results.md
+tests/                     # test_01 sampai test_14
+docs/m5_performance.md
+docs/m5_rubric_traceability.md
+docs/m5_video_script_and_report_outline.md
+docs/screenshots/
 ```
 
 ## Setup dan reproduksi
@@ -131,6 +141,80 @@ uv run python mcp_server.py
 ```
 
 Server memakai transport stdio. Dalam alur normal, CLI agen mengelola lifecycle server MCP secara otomatis.
+
+## Dashboard Web (Milestone 5)
+
+Dashboard web interaktif berbasis **Gradio** (`app.py` + `src/ui/`) mengemas seluruh pipeline M1–M4 (pencarian rute A*, optimasi jadwal CSP/GA, ChromaDB RAG, agen ReAct Gemini, dan server FastMCP) menjadi antarmuka bisnis transparan dengan kendali manusia (*Human-in-the-Loop*).
+
+### Arsitektur UI + Backend
+
+```mermaid
+flowchart LR
+    U[Pengguna Web] --> UI[app.py & src/ui/layout.py<br/>Gradio Blocks + Chatbot]
+    UI --> HD[src/ui/handlers.py<br/>Async Stream + HITL + Multi-turn]
+    HD --> RT[src/ui/runtime.py<br/>AppRuntime + Background Warm-up]
+    RT --> A[src/agent_core.py<br/>DelMaintOpsAgent.astream]
+    A --> RAG[SOPVectorStore<br/>ChromaDB + OOD Guard]
+    A <-->|MCP protocol| M[src/mcp_server.py<br/>FastMCP: 6 tools]
+    M --> DB[(SQLite ops store)]
+    M --> NAV[UCS / A*]
+    M --> OPT[CSP / GA]
+```
+
+### Fitur Transparansi & Human-Agency
+
+| Fitur | Keterangan | Implementasi |
+|---|---|---|
+| **Streaming Token & Progres Tahap** | Mengalirkan token jawaban bertahap via `generate_content_stream` (fallback pseudo-stream) beserta bar tahap *Memeriksa cakupan → Mencari SOP → Memanggil alat → Menyusun jawaban*. | `src/agent_core.py`, `src/ui/handlers.py` |
+| **Accordion Jejak ReAct (`<details>`)** | Ringkasan bahasa awam 1 kalimat per langkah + sub-accordion *Detail teknis* (Thought, Action JSON, Observation, latensi, badge *Self-Correction*). | `src/ui/renderers.py` |
+| **Sumber Rujukan Interaktif** | Kartu dokumen SOP lengkap dengan skor kemiripan, badge *Dikutip di jawaban*, cuplikan chunk, dan tautan pill `[DOC_ID - Judul]` di jawaban yang menyorot kartu terkait saat diklik. | `src/ui/renderers.py`, `src/ui/theme.py` |
+| **Status 7 Alat MCP & Kesehatan** | Status real-time 1 alat RAG + 6 alat FastMCP (`Siaga` / `Berjalan...` / `Sukses` / `Galat`, latensi, penanda `TULIS`) dan kesehatan API, ChromaDB, MCP, SQLite. | `src/ui/renderers.py`, `src/ui/runtime.py` |
+| **Human-in-the-Loop (HITL)** | Panel konfirmasi **Setujui & Jalankan / Tolak Aksi** sebelum `create_maintenance_ticket` dan `update_ticket_status` (default aktif), tombol **Stop**, dan **Percakapan Baru**. | `src/agent_core.py`, `src/ui/handlers.py` |
+
+### Prasyarat & Peluncuran Lokal
+
+1. Sinkronisasi dependensi (termasuk Gradio):
+   ```bash
+   uv sync
+   ```
+2. Siapkan `.env` di root repositori berisi `GEMINI_API_KEY` (lihat bagian *Setup dan reproduksi* di bawah).
+3. Bangun indeks ChromaDB jika folder `chroma_db/` belum tersedia:
+   ```bash
+   uv run python scripts/build_index.py --reset
+   ```
+4. Luncurkan dashboard web (mode LIVE):
+   ```bash
+   uv run python app.py
+   # atau menggunakan environment Python virtual yang aktif:
+   python app.py
+   # atau via Makefile:
+   make run-app
+   ```
+5. Opsi peluncuran & mode demo luring (`--mock` tanpa API key/kuota):
+   ```bash
+   uv run python app.py --mock
+   uv run python app.py --port 7860 --share
+   ```
+
+### Tangkapan Layar Dashboard
+
+- **Beranda & Jejak ReAct + Sitasi Interaktif (Desktop 1440px)**:
+  - ![Trace ReAct Skenario 1](docs/screenshots/desktop_01_s1_trace.png)
+  - ![Sumber Rujukan Interaktif](docs/screenshots/desktop_01b_s1_sources.png)
+- **Status Alat MCP & Konfirmasi Human-in-the-Loop**:
+  - ![Status Alat MCP](docs/screenshots/desktop_02_s2_mcp_status.png)
+  - ![Konfirmasi HITL](docs/screenshots/desktop_03a_hitl_confirm.png)
+- **Tampilan Mobile Responsif (390px)**:
+  - ![Mobile Skenario 1](docs/screenshots/mobile_01_s1_sop.png)
+
+### Troubleshooting Singkat
+
+- **Badge header menampilkan *Indeks ChromaDB kosong (0 chunk)***: jalankan `uv run python scripts/build_index.py --reset` atau klik tombol **Bangun Indeks SOP** di tab *Status Alat MCP*.
+- **Error `API Key Gemini tidak ditemukan` / kuota 429**: periksa `GEMINI_API_KEY` di `.env`, atau luncurkan `python app.py --mock` untuk demo luring deterministik.
+- **Skenario 4 menolak transisi `Assigned -> Assigned`**: setelah menguji S4 di mode LIVE, klik tombol **Reset Data Tiket** pada tab *Status Alat MCP* untuk mengembalikan 10 tiket resmi ke status awal (`TK-020` kembali `Verified`).
+- **Detail log kesalahan**: catatan teknis tersimpan di `logs/app.log` (tidak ditampilkan sebagai stack trace ke pengguna).
+
+Dokumen terkait Milestone 5: [docs/m5_performance.md](docs/m5_performance.md), [docs/m5_rubric_traceability.md](docs/m5_rubric_traceability.md), dan [docs/m5_video_script_and_report_outline.md](docs/m5_video_script_and_report_outline.md).
 
 ## Tim pengembang
 

@@ -39,3 +39,7 @@ Thumbs.db
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Logs
+logs/
+*.log
