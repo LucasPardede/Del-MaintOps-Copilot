@@ -1,6 +1,6 @@
 """
-Event handler Gradio (async generator streaming, HITL confirm_write, Stop,
-multi-turn history aman, dan pembaruan status alat/kesehatan sistem).
+Event handler Gradio (kontrak tuple 8 elemen, async generator streaming,
+HITL inline, Stop, multi-turn history aman, dan status alat/kesehatan sistem).
 """
 
 from __future__ import annotations
@@ -16,13 +16,14 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 import gradio as gr
 
 from agent_core import AgentResult, ThoughtStep
+from mcp_server import FITE_UNIFIED_GRAPH
 from ui.renderers import (
     default_tool_states,
     format_answer_with_interactive_citations,
     render_confirmation_card,
+    render_context_chips_html,
     render_header_html,
     render_sources_html,
-    render_stage_indicator,
     render_thought_traces_html,
     render_tools_status_html,
 )
@@ -34,7 +35,12 @@ MAX_INPUT_CHARS = 2000
 AGENT_RUN_TIMEOUT_SECONDS = 120.0
 HITL_WAIT_TIMEOUT_SECONDS = 300.0
 _TICKET_RE = re.compile(r"\b(?:TK|TKT)-\d{3}\b", re.IGNORECASE)
-_DOC_RE = re.compile(r"\b(?:SOP|KB)-\d{2}\b", re.IGNORECASE)
+_TYPING_DOTS_HTML = (
+    "<div class='del-typing' aria-label='Sedang menyusun jawaban'>"
+    "<span></span><span></span><span></span>"
+    "</div>"
+)
+_VALID_LOCATIONS = sorted(FITE_UNIFIED_GRAPH.keys(), key=len, reverse=True)
 
 
 @dataclass
@@ -102,25 +108,42 @@ def new_session_state() -> Dict[str, Any]:
         "chatbot_messages": [],
         "turn_traces": [],
         "tool_states": default_tool_states(),
-        "last_context": {},
+        "last_context": {"tickets": [], "locations": [], "docs": []},
+        "pending_confirm": None,
+        "turn_msg_start": [],
+        "feedback": [],
     }
 
 
 def _extract_context_from_result(result: AgentResult) -> Dict[str, List[str]]:
-    """Mengekstrak ID tiket dan ID dokumen yang teramati untuk kesinambungan multi-turn."""
+    """Mengekstrak ID tiket, lokasi FITE, dan ID dokumen yang teramati untuk multi-turn."""
     tickets: List[str] = []
+    locations: List[str] = []
     docs: List[str] = []
+
+    text_blobs: List[str] = [result.query or "", result.final_answer or ""]
     for step in result.steps:
-        obs_str = str(step.observation or "")
-        for tid in _TICKET_RE.findall(obs_str):
-            up = tid.upper()
-            if up not in tickets:
-                tickets.append(up)
+        if step.action_args:
+            text_blobs.append(str(step.action_args))
+        if step.observation:
+            text_blobs.append(str(step.observation))
+
+    joined_upper = "\n".join(text_blobs).upper()
+    for tid in _TICKET_RE.findall(joined_upper):
+        if tid not in tickets:
+            tickets.append(tid)
+
+    joined_lower = "\n".join(text_blobs).lower()
+    for loc in _VALID_LOCATIONS:
+        if loc.lower() in joined_lower and loc not in locations:
+            locations.append(loc)
+
     for cit in result.citations:
         did = str(cit.get("doc_id", "")).upper()
         if did and did not in docs:
             docs.append(did)
-    return {"tickets": tickets, "docs": docs}
+
+    return {"tickets": tickets, "locations": locations, "docs": docs}
 
 
 def _build_safe_assistant_history_text(result: AgentResult) -> str:
@@ -148,13 +171,38 @@ def _build_safe_assistant_history_text(result: AgentResult) -> str:
     return plain
 
 
-def _make_header(runtime: AppRuntime) -> str:
-    health = runtime.check_health()
+def _make_header(runtime: AppRuntime, health: Optional[Dict[str, Any]] = None) -> str:
+    h = health or runtime.check_health()
     return render_header_html(
-        mode=health["mode"],
-        model_name=health["model_name"],
-        warmup_state=health["warmup_state"],
-        warmup_message=health["warmup_message"],
+        mode=h["mode"],
+        model_name=h["model_name"],
+        warmup_state=h["warmup_state"],
+        warmup_message=h["warmup_message"],
+        api_ok=bool(h.get("api_ok", True)),
+        chunk_count=h.get("chunk_count"),
+    )
+
+
+def _pack(
+    chatbot_msgs: List[Dict[str, Any]],
+    user_input_value: str,
+    status_html: str,
+    trace_html: str,
+    sources_html: str,
+    tools_html: str,
+    header_html: str,
+    session_state: Dict[str, Any],
+) -> Tuple[Any, ...]:
+    """Helper tunggal pembentuk kontrak output 8-elemen ke Gradio UI."""
+    return (
+        list(chatbot_msgs),
+        user_input_value,
+        status_html,
+        trace_html,
+        sources_html,
+        tools_html,
+        header_html,
+        session_state,
     )
 
 
@@ -165,35 +213,37 @@ async def handle_chat_submit(
     runtime: AppRuntime,
 ) -> AsyncIterator[Tuple[Any, ...]]:
     """
-    Handler streaming utama untuk Gradio `gr.Chatbot`:
-    Mengembalikan tuple:
-    `(chatbot_messages, user_input_value, stage_html, trace_html, sources_html,
-      tools_html, confirm_group_update, confirm_html, header_html, session_state)`
+    Handler streaming utama untuk Gradio `gr.Chatbot` (kontrak 8-elemen):
+    `(chatbot_msgs, user_input_value, status_html, trace_html, sources_html,
+      tools_html, header_html, session_state)`
     """
     state = dict(session_state or new_session_state())
     history: List[Dict[str, str]] = list(state.get("history") or [])
-    chatbot_msgs: List[Dict[str, str]] = list(state.get("chatbot_messages") or [])
+    chatbot_msgs: List[Dict[str, Any]] = list(state.get("chatbot_messages") or [])
     turn_traces: List[Dict[str, Any]] = list(state.get("turn_traces") or [])
     tool_states: Dict[str, Dict[str, Any]] = dict(
         state.get("tool_states") or default_tool_states()
     )
+    turn_msg_start: List[int] = list(state.get("turn_msg_start") or [])
+    last_context: Dict[str, Any] = dict(
+        state.get("last_context") or {"tickets": [], "locations": [], "docs": []}
+    )
 
     health = runtime.check_health()
-    header_html = _make_header(runtime)
+    header_html = _make_header(runtime, health)
+    status_html = render_context_chips_html(last_context)
     raw_query = (user_message or "").strip()
 
     # Validasi input kosong tanpa melempar exception
     if not raw_query:
         logger.info("handle_chat_submit: empty input ignored")
-        yield (
+        yield _pack(
             chatbot_msgs,
             "",
-            "<div class='del-stage-bar'><span class='del-stage-step active'>Silakan ketik pertanyaan atau keluhan fasilitas FITE terlebih dahulu.</span></div>",
+            status_html,
             render_thought_traces_html(turn_traces),
             render_sources_html(turn_traces),
             render_tools_status_html(tool_states, health),
-            gr.update(visible=False),
-            "",
             header_html,
             state,
         )
@@ -205,18 +255,18 @@ async def handle_chat_submit(
             f"Masukan terlalu panjang ({len(raw_query)} karakter). "
             f"Mohon ringkas pertanyaan Anda maksimal {MAX_INPUT_CHARS} karakter agar dapat diproses dengan optimal."
         )
+        turn_msg_start.append(len(chatbot_msgs))
         chatbot_msgs.append({"role": "user", "content": raw_query[:200] + "..."})
         chatbot_msgs.append({"role": "assistant", "content": warn_msg})
         state["chatbot_messages"] = chatbot_msgs
-        yield (
+        state["turn_msg_start"] = turn_msg_start
+        yield _pack(
             chatbot_msgs,
             "",
-            "<div class='del-stage-bar'><span class='del-stage-step'>Pesan melebihi batas 2000 karakter.</span></div>",
+            status_html,
             render_thought_traces_html(turn_traces),
             render_sources_html(turn_traces),
             render_tools_status_html(tool_states, health),
-            gr.update(visible=False),
-            "",
             header_html,
             state,
         )
@@ -225,6 +275,7 @@ async def handle_chat_submit(
     # Reset kontrol sesi & siapkan giliran baru
     session_id = str(state.get("session_id") or uuid.uuid4())
     state["session_id"] = session_id
+    state["pending_confirm"] = None
     ctrl = get_session_control(session_id)
     ctrl.loop = asyncio.get_running_loop()
     ctrl.cancel_event = asyncio.Event()
@@ -235,8 +286,12 @@ async def handle_chat_submit(
     for tname in tool_states:
         tool_states[tname] = {"status": "idle", "latency_ms": None, "last_note": ""}
 
+    turn_msg_start.append(len(chatbot_msgs))
+    state["turn_msg_start"] = turn_msg_start
+
     chatbot_msgs.append({"role": "user", "content": raw_query})
-    chatbot_msgs.append({"role": "assistant", "content": "⏳ *Memulai analisis...*"})
+    answer_idx = len(chatbot_msgs)
+    chatbot_msgs.append({"role": "assistant", "content": _TYPING_DOTS_HTML})
 
     current_turn: Dict[str, Any] = {
         "query": raw_query,
@@ -245,20 +300,17 @@ async def handle_chat_submit(
     }
     turn_traces.append(current_turn)
 
-    stage_html = render_stage_indicator("guard", is_running=True)
     trace_html = render_thought_traces_html(turn_traces)
     sources_html = render_sources_html(turn_traces)
     tools_html = render_tools_status_html(tool_states, health)
 
-    yield (
-        list(chatbot_msgs),
+    yield _pack(
+        chatbot_msgs,
         "",
-        stage_html,
+        status_html,
         trace_html,
         sources_html,
         tools_html,
-        gr.update(visible=False),
-        "",
         header_html,
         state,
     )
@@ -304,9 +356,8 @@ async def handle_chat_submit(
 
     streamed_raw = ""
     final_result: Optional[AgentResult] = None
-    confirm_visible = False
-    confirm_card_html = ""
     was_cancelled = False
+    confirm_msg_idx: Optional[int] = None
 
     try:
         while True:
@@ -318,7 +369,7 @@ async def handle_chat_submit(
                 was_cancelled = True
                 ctrl.cancel_event.set()
                 agent_task.cancel()
-                chatbot_msgs[-1]["content"] = (
+                chatbot_msgs[answer_idx]["content"] = (
                     "Permintaan melebihi batas waktu tunggu. Silakan coba kembali."
                 )
                 break
@@ -332,18 +383,33 @@ async def handle_chat_submit(
 
             if msg_kind == "confirm_request":
                 t_name, t_args = msg_payload
-                confirm_visible = True
-                confirm_card_html = render_confirmation_card(t_name, t_args)
-                stage_html = render_stage_indicator("tool", is_running=True)
-                yield (
-                    list(chatbot_msgs),
+                state["pending_confirm"] = {"tool": t_name, "args": dict(t_args)}
+                confirm_msg = {
+                    "role": "assistant",
+                    "content": render_confirmation_card(t_name, t_args),
+                    "options": [
+                        {"value": "approve", "label": "Setujui & jalankan"},
+                        {"value": "decline", "label": "Tolak"},
+                    ],
+                }
+                # Gradio 6 hanya me-render tombol `options` pada pesan terakhir di chatbot,
+                # jadi ganti placeholder typing sementara dan kembalikan lagi setelah keputusan.
+                if (
+                    answer_idx < len(chatbot_msgs)
+                    and chatbot_msgs[answer_idx].get("content") == _TYPING_DOTS_HTML
+                ):
+                    chatbot_msgs[answer_idx] = confirm_msg
+                    confirm_msg_idx = answer_idx
+                else:
+                    chatbot_msgs.append(confirm_msg)
+                    confirm_msg_idx = len(chatbot_msgs) - 1
+                yield _pack(
+                    chatbot_msgs,
                     "",
-                    stage_html,
+                    status_html,
                     render_thought_traces_html(turn_traces),
                     render_sources_html(turn_traces),
                     render_tools_status_html(tool_states, runtime.check_health()),
-                    gr.update(visible=True),
-                    confirm_card_html,
                     _make_header(runtime),
                     state,
                 )
@@ -356,58 +422,55 @@ async def handle_chat_submit(
             ev_type = ev.get("type")
 
             if ev_type == "status":
-                stage = str(ev.get("stage", "llm"))
-                stage_html = render_stage_indicator(stage, is_running=True)
-                yield (
-                    list(chatbot_msgs),
-                    "",
-                    stage_html,
-                    trace_html,
-                    sources_html,
-                    tools_html,
-                    gr.update(visible=confirm_visible),
-                    confirm_card_html,
-                    _make_header(runtime),
-                    state,
-                )
+                continue
 
             elif ev_type == "tool_start":
                 tname = str(ev.get("name", ""))
                 if tname in tool_states:
                     tool_states[tname]["status"] = "running"
-                # Jika sebelumnya ada token tentatif pra-alat, bersihkan buffer jawaban
                 streamed_raw = ""
                 tools_html = render_tools_status_html(tool_states, runtime.check_health())
-                yield (
-                    list(chatbot_msgs),
+                yield _pack(
+                    chatbot_msgs,
                     "",
-                    stage_html,
+                    status_html,
                     trace_html,
                     sources_html,
                     tools_html,
-                    gr.update(visible=confirm_visible),
-                    confirm_card_html,
                     _make_header(runtime),
                     state,
                 )
 
             elif ev_type == "tool_end":
                 tname = str(ev.get("name", ""))
-                confirm_visible = False
-                confirm_card_html = ""
+                if confirm_msg_idx is not None and confirm_msg_idx < len(chatbot_msgs):
+                    approved_now = bool(ctrl.approved)
+                    note_txt = (
+                        "✅ **Disetujui.** Melanjutkan tindakan..."
+                        if approved_now
+                        else "⛔ **Dibatalkan oleh Anda.** Tidak ada perubahan data."
+                    )
+                    chatbot_msgs[confirm_msg_idx] = {
+                        "role": "assistant",
+                        "content": note_txt,
+                    }
+                    if confirm_msg_idx == answer_idx:
+                        chatbot_msgs.append({"role": "assistant", "content": _TYPING_DOTS_HTML})
+                        answer_idx = len(chatbot_msgs) - 1
+                    confirm_msg_idx = None
+                state["pending_confirm"] = None
+
                 if tname in tool_states:
                     tool_states[tname]["status"] = "ok" if ev.get("ok") else "error"
                     tool_states[tname]["latency_ms"] = float(ev.get("latency_ms", 0.0))
                 tools_html = render_tools_status_html(tool_states, runtime.check_health())
-                yield (
-                    list(chatbot_msgs),
+                yield _pack(
+                    chatbot_msgs,
                     "",
-                    stage_html,
+                    status_html,
                     trace_html,
                     sources_html,
                     tools_html,
-                    gr.update(visible=False),
-                    "",
                     _make_header(runtime),
                     state,
                 )
@@ -418,15 +481,13 @@ async def handle_chat_submit(
                 trace_html = render_thought_traces_html(turn_traces)
                 if step.action_name == "search_sop_knowledge_base":
                     sources_html = render_sources_html(turn_traces)
-                yield (
-                    list(chatbot_msgs),
+                yield _pack(
+                    chatbot_msgs,
                     "",
-                    stage_html,
+                    status_html,
                     trace_html,
                     sources_html,
                     tools_html,
-                    gr.update(visible=confirm_visible),
-                    confirm_card_html,
                     _make_header(runtime),
                     state,
                 )
@@ -435,18 +496,16 @@ async def handle_chat_submit(
                 delta = str(ev.get("text", ""))
                 if delta:
                     streamed_raw += delta
-                    chatbot_msgs[-1]["content"] = format_answer_with_interactive_citations(
+                    chatbot_msgs[answer_idx]["content"] = format_answer_with_interactive_citations(
                         streamed_raw
                     )
-                    yield (
-                        list(chatbot_msgs),
+                    yield _pack(
+                        chatbot_msgs,
                         "",
-                        stage_html,
+                        status_html,
                         trace_html,
                         sources_html,
                         tools_html,
-                        gr.update(visible=False),
-                        "",
                         _make_header(runtime),
                         state,
                     )
@@ -454,16 +513,14 @@ async def handle_chat_submit(
             elif ev_type == "error":
                 err_msg = str(ev.get("message", "Terjadi kendala saat memproses permintaan."))
                 if not streamed_raw:
-                    chatbot_msgs[-1]["content"] = f"⚠️ {err_msg}"
-                yield (
-                    list(chatbot_msgs),
+                    chatbot_msgs[answer_idx]["content"] = f"⚠️ {err_msg}"
+                yield _pack(
+                    chatbot_msgs,
                     "",
-                    "<div class='del-stage-bar'><span class='del-stage-step'>Kendala ditangani dengan aman</span></div>",
+                    status_html,
                     trace_html,
                     sources_html,
                     tools_html,
-                    gr.update(visible=False),
-                    "",
                     _make_header(runtime),
                     state,
                 )
@@ -476,7 +533,7 @@ async def handle_chat_submit(
                         str(c.get("doc_id", "")).upper()
                         for c in (final_result.citations or [])
                     }
-                    chatbot_msgs[-1]["content"] = format_answer_with_interactive_citations(
+                    chatbot_msgs[answer_idx]["content"] = format_answer_with_interactive_citations(
                         final_result.final_answer,
                         verified_doc_ids=verified_ids if verified_ids else set(),
                     )
@@ -488,9 +545,10 @@ async def handle_chat_submit(
                         }
                     )
                     state["history"] = history
-                    state["last_context"] = _extract_context_from_result(final_result)
+                    last_context = _extract_context_from_result(final_result)
+                    state["last_context"] = last_context
+                    status_html = render_context_chips_html(last_context)
 
-                stage_html = render_stage_indicator("done", is_running=False)
                 trace_html = render_thought_traces_html(turn_traces)
                 sources_html = render_sources_html(turn_traces)
                 tools_html = render_tools_status_html(tool_states, runtime.check_health())
@@ -503,6 +561,7 @@ async def handle_chat_submit(
         agent_task.cancel()
     finally:
         ctrl.active_task = None
+        state["pending_confirm"] = None
         if not agent_task.done():
             agent_task.cancel()
             try:
@@ -511,28 +570,33 @@ async def handle_chat_submit(
                 pass
 
     if was_cancelled or ctrl.cancel_event.is_set():
+        replaced_confirm_slot = False
+        if confirm_msg_idx is not None and confirm_msg_idx < len(chatbot_msgs):
+            replaced_confirm_slot = confirm_msg_idx == answer_idx
+            chatbot_msgs[confirm_msg_idx] = {
+                "role": "assistant",
+                "content": "⛔ **Dibatalkan.** Permintaan dihentikan sebelum perubahan data.",
+            }
         for tname, info in tool_states.items():
             if info.get("status") == "running":
                 info["status"] = "idle"
-        base_txt = streamed_raw.strip() or "Proses dihentikan oleh pengguna."
-        if "dihentikan oleh pengguna" not in base_txt.lower():
-            base_txt = f"{base_txt}\n\n*(Generasi dihentikan oleh pengguna)*"
-        chatbot_msgs[-1]["content"] = base_txt
-        stage_html = "<div class='del-stage-bar'><span class='del-stage-step'>Dihentikan oleh pengguna</span></div>"
+        if not replaced_confirm_slot:
+            base_txt = streamed_raw.strip() or "Proses dihentikan oleh Anda."
+            if "dihentikan" not in base_txt.lower():
+                base_txt = f"{base_txt}\n\n*(Generasi dihentikan)*"
+            chatbot_msgs[answer_idx]["content"] = base_txt
 
     state["chatbot_messages"] = chatbot_msgs
     state["turn_traces"] = turn_traces
     state["tool_states"] = tool_states
 
-    yield (
-        list(chatbot_msgs),
+    yield _pack(
+        chatbot_msgs,
         "",
-        stage_html,
+        status_html,
         render_thought_traces_html(turn_traces),
         render_sources_html(turn_traces),
         render_tools_status_html(tool_states, runtime.check_health()),
-        gr.update(visible=False),
-        "",
         _make_header(runtime),
         state,
     )
@@ -541,30 +605,40 @@ async def handle_chat_submit(
 def handle_confirm_decision(
     approved: bool,
     session_state: Optional[Dict[str, Any]],
-) -> Tuple[Any, str]:
+) -> None:
     """Menyimpan keputusan Setujui/Tolak dari pengguna untuk melanjutkan agen."""
     state = session_state or {}
     session_id = str(state.get("session_id") or "")
     if session_id:
         ctrl = get_session_control(session_id)
         ctrl.resolve_confirm(bool(approved))
-    return gr.update(visible=False), ""
+    if isinstance(session_state, dict):
+        session_state["pending_confirm"] = None
 
 
-def handle_stop(
+def handle_option_select(
+    evt: gr.SelectData,
     session_state: Optional[Dict[str, Any]],
-) -> Tuple[Any, str, str]:
+) -> None:
+    """Menangani klik opsi inline pada pesan chatbot (HITL approve/decline)."""
+    state = session_state or {}
+    raw_val = evt.value
+    if isinstance(raw_val, dict):
+        val = str(raw_val.get("value") or raw_val.get("label") or "")
+    else:
+        val = str(raw_val or "")
+
+    if val in {"approve", "decline"} and state.get("pending_confirm"):
+        handle_confirm_decision(val == "approve", session_state)
+
+
+def handle_stop(session_state: Optional[Dict[str, Any]]) -> None:
     """Menghentikan generasi atau konfirmasi yang sedang menunggu secara aman."""
     state = session_state or {}
     session_id = str(state.get("session_id") or "")
     if session_id:
         ctrl = get_session_control(session_id)
         ctrl.request_cancel()
-    return (
-        gr.update(visible=False),
-        "",
-        "<div class='del-stage-bar'><span class='del-stage-step'>Menghentikan generasi...</span></div>",
-    )
 
 
 def handle_clear_conversation(
@@ -576,18 +650,25 @@ def handle_clear_conversation(
         handle_stop(session_state)
     fresh = new_session_state()
     health = runtime.check_health()
-    return (
+    return _pack(
         [],
         "",
-        render_stage_indicator("idle", is_running=False),
+        "",
         render_thought_traces_html([]),
         render_sources_html([]),
         render_tools_status_html(fresh["tool_states"], health),
-        gr.update(visible=False),
-        "",
-        _make_header(runtime),
+        _make_header(runtime, health),
         fresh,
     )
+
+
+def handle_clear_context(
+    session_state: Optional[Dict[str, Any]],
+) -> Tuple[str, Dict[str, Any]]:
+    """Mengosongkan chip konteks aktif dari sesi berjalan."""
+    state = dict(session_state or new_session_state())
+    state["last_context"] = {"tickets": [], "locations": [], "docs": []}
+    return "", state
 
 
 def handle_refresh_health(
@@ -600,7 +681,7 @@ def handle_refresh_health(
     health = runtime.check_health()
     return (
         render_tools_status_html(tool_states, health),
-        _make_header(runtime),
+        _make_header(runtime, health),
     )
 
 

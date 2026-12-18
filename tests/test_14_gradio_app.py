@@ -2,13 +2,8 @@
 Test Suite 14: Dashboard Web Gradio & End-to-End Handler (Milestone 5)
 --------------------------------------------------------------------
 Menguji alur ujung-ke-ujung UI Gradio (`app.py`, `src/ui/*`) menggunakan `MockGenAIClient`
-dan FastMCP server asli dengan SQLite terisolasi:
-1. Streaming jawaban, progres tahapan, jejak penalaran `<details>`, sumber rujukan + sitasi interaktif, status 7 alat.
-2. Penolakan OOD deterministik di UI (badge "Di luar cakupan", tanpa sumber).
-3. Konfirmasi Human-in-the-Loop (HITL) ditolak (`USER_DECLINED`) tanpa mutasi DB.
-4. Kasus tepi: input kosong, input > 2000 karakter, XSS/prompt-injection ter-escape aman.
-5. Sesi multi-turn 2 giliran ("bagaimana status tiket tadi?") tanpa kebocoran HTML ke history.
-6. Clear conversation & refresh health, serta `create_app` smoke test.
+dan FastMCP server asli dengan SQLite terisolasi sesuai kontrak tuple 8 elemen:
+`(chatbot_msgs, user_input_value, status_html, trace_html, sources_html, tools_html, header_html, session_state)`
 """
 
 from __future__ import annotations
@@ -30,6 +25,7 @@ from mcp_server import FacilityOpsStore, set_ops_store, update_ticket_status  # 
 from ui.handlers import (  # noqa: E402
     MAX_INPUT_CHARS,
     handle_chat_submit,
+    handle_clear_context,
     handle_clear_conversation,
     handle_confirm_decision,
     handle_refresh_health,
@@ -91,12 +87,13 @@ class _FakeVectorStore:
         )
 
 
-def _make_runtime() -> AppRuntime:
+def _make_runtime(*, admin_mode: bool = False) -> AppRuntime:
     return AppRuntime(
         mock_mode=True,
         vector_store=_FakeVectorStore(),
         genai_client=MockGenAIClient(chunk_delay_s=0.0),
         auto_warmup=False,
+        admin_mode=admin_mode,
     )
 
 
@@ -113,10 +110,23 @@ async def _run_submit(
     return outputs
 
 
-def test_gradio_create_app_smoke():
-    demo, rt = create_app(mock_mode=True, auto_warmup=False)
-    assert rt.mock_mode is True
-    assert demo is not None
+def test_gradio_create_app_smoke_and_admin_gating():
+    demo_default, rt_default = create_app(mock_mode=True, auto_warmup=False, admin_mode=False)
+    assert rt_default.mock_mode is True
+    assert rt_default.admin_mode is False
+    assert demo_default is not None
+
+    cfg_default = demo_default.get_config_file()
+    comps_default = {c["props"].get("elem_id"): c["props"] for c in cfg_default["components"] if c["props"].get("elem_id")}
+    assert comps_default["del-build-idx-btn"]["visible"] is False
+    assert comps_default["del-reset-db-btn"]["visible"] is False
+
+    demo_admin, rt_admin = create_app(mock_mode=True, auto_warmup=False, admin_mode=True)
+    assert rt_admin.admin_mode is True
+    cfg_admin = demo_admin.get_config_file()
+    comps_admin = {c["props"].get("elem_id"): c["props"] for c in cfg_admin["components"] if c["props"].get("elem_id")}
+    assert comps_admin["del-build-idx-btn"]["visible"] is True
+    assert comps_admin["del-reset-db-btn"]["visible"] is True
 
 
 def test_handler_streaming_trace_sources_and_tools_status():
@@ -132,14 +142,16 @@ def test_handler_streaming_trace_sources_and_tools_status():
     )
     assert len(outputs) >= 4
     final = outputs[-1]
-    chatbot_msgs, _, stage_html, trace_html, sources_html, tools_html, _, _, _, next_state = final
+    assert len(final) == 8
+    chatbot_msgs, _, status_html, trace_html, sources_html, tools_html, header_html, next_state = final
 
     assert len(chatbot_msgs) == 2
     assert chatbot_msgs[0]["role"] == "user"
     assert chatbot_msgs[1]["role"] == "assistant"
     # Sitasi interaktif dalam jawaban terhubung ke id kartu sumber
     assert "(#source-card-SOP-01)" in chatbot_msgs[1]["content"]
-    assert "Selesai" in stage_html
+    assert "SOP-01" in status_html
+    assert "Kelas 711" in status_html
     assert "<details class='del-trace-turn'" in trace_html
     assert "Detail teknis" in trace_html
     assert "id='source-card-SOP-01'" in sources_html
@@ -147,6 +159,7 @@ def test_handler_streaming_trace_sources_and_tools_status():
     assert "Target SLA adalah 2 jam" in sources_html
     assert "search_sop_knowledge_base" in tools_html
     assert "Sukses" in tools_html
+    assert "Del-MaintOps" in header_html
     assert len(next_state["history"]) == 2
 
 
@@ -156,7 +169,7 @@ def test_handler_ood_query_displays_guard_badge_without_sources():
 
     outputs = asyncio.run(_run_submit("harga tiket pesawat Jakarta ke Medan", state, rt))
     final = outputs[-1]
-    chatbot_msgs, _, _, trace_html, sources_html, _, _, _, _, _ = final
+    chatbot_msgs, _, _, trace_html, sources_html, _, _, _ = final
 
     assert "di luar cakupan" in chatbot_msgs[1]["content"].lower()
     assert "Di luar cakupan (ditolak guard)" in sources_html
@@ -179,19 +192,24 @@ def test_handler_hitl_confirm_write_declined_blocks_db_mutation(isolated_ops_sto
             rt,
         ):
             outputs.append(out)
-            confirm_group_upd = out[6]
-            if not declined_once and isinstance(confirm_group_upd, dict) and confirm_group_upd.get("visible") is True:
+            cur_state = out[7]
+            msgs = out[0]
+            has_inline_opts = any(
+                isinstance(m, dict) and m.get("options") for m in msgs
+            )
+            if not declined_once and cur_state.get("pending_confirm") and has_inline_opts:
                 declined_once = True
-                handle_confirm_decision(False, out[9])
+                handle_confirm_decision(False, cur_state)
         return outputs, declined_once
 
     outputs, declined_once = asyncio.run(_drive_with_decline())
     assert declined_once is True
 
     final = outputs[-1]
-    chatbot_msgs, _, _, trace_html, _, tools_html, confirm_upd, _, _, _ = final
-    assert confirm_upd.get("visible") is False
-    assert "dibatalkan" in chatbot_msgs[1]["content"].lower()
+    chatbot_msgs, _, _, trace_html, _, tools_html, _, next_state = final
+    assert next_state["pending_confirm"] is None
+    assert not any(m.get("options") for m in chatbot_msgs if isinstance(m, dict))
+    assert "dibatalkan" in chatbot_msgs[-1]["content"].lower()
     assert "USER_DECLINED" in trace_html
     assert "Galat" in tools_html
     assert len(isolated_ops_store.list_tickets()) == before_count
@@ -205,7 +223,7 @@ def test_handler_edge_cases_empty_long_and_xss_escaping():
     out_empty = asyncio.run(_run_submit("   ", state, rt))
     assert len(out_empty) == 1
     assert out_empty[0][0] == []
-    assert "terlebih dahulu" in out_empty[0][2].lower()
+    assert out_empty[0][2] == ""
 
     # 2. Input > 2000 karakter
     out_long = asyncio.run(_run_submit("a" * (MAX_INPUT_CHARS + 50), state, rt))
@@ -234,8 +252,9 @@ def test_handler_multiturn_followup_keeps_plain_history_without_html():
             rt,
         )
     )
-    state = out1[-1][9]
+    state = out1[-1][7]
     assert len(state["history"]) == 2
+    assert "TK-020" in state["last_context"]["tickets"]
     # Pastikan history polos bebas tag HTML trace/card
     for msg in state["history"]:
         assert "<details" not in msg["content"]
@@ -245,7 +264,7 @@ def test_handler_multiturn_followup_keeps_plain_history_without_html():
     out2 = asyncio.run(_run_submit("bagaimana status tiket tadi?", state, rt))
     final2 = out2[-1]
     chatbot_msgs = final2[0]
-    next_state = final2[9]
+    next_state = final2[7]
 
     assert len(chatbot_msgs) == 4
     assert "TK-020" in chatbot_msgs[3]["content"]
@@ -253,25 +272,37 @@ def test_handler_multiturn_followup_keeps_plain_history_without_html():
     assert len(next_state["history"]) == 4
 
 
-def test_handler_clear_and_refresh_health():
+def test_handler_clear_context_conversation_and_refresh_health():
     rt = _make_runtime()
     state = new_session_state()
-    out1 = asyncio.run(_run_submit("harga tiket pesawat Jakarta ke Medan", state, rt))
-    dirty_state = out1[-1][9]
-    assert len(dirty_state["chatbot_messages"]) == 2
+    out1 = asyncio.run(
+        _run_submit(
+            "Tolong cek status tiket TK-020 saat ini dan apakah masih ada stok Proyektor Portabel Cadangan?",
+            state,
+            rt,
+        )
+    )
+    dirty_state = out1[-1][7]
+    assert "TK-020" in out1[-1][2]
+
+    cleared_ctx_html, cleared_ctx_state = handle_clear_context(dirty_state)
+    assert cleared_ctx_html == ""
+    assert cleared_ctx_state["last_context"]["tickets"] == []
 
     cleared = handle_clear_conversation(dirty_state, rt)
+    assert len(cleared) == 8
     assert cleared[0] == []
-    assert cleared[9]["history"] == []
-    assert cleared[9]["turn_traces"] == []
+    assert cleared[2] == ""
+    assert cleared[7]["history"] == []
+    assert cleared[7]["turn_traces"] == []
 
-    tools_html, header_html = handle_refresh_health(cleared[9], rt)
+    tools_html, header_html = handle_refresh_health(cleared[7], rt)
     assert "Mode MOCK aktif" in tools_html
-    assert "MODE MOCK" in header_html
+    assert "MOCK" in header_html
 
 
 def test_handler_reset_ops_db_restores_verified_tk020(isolated_ops_store):
-    rt = _make_runtime()
+    rt = _make_runtime(admin_mode=True)
     state = new_session_state()
     res = update_ticket_status(
         ticket_id="TK-020",

@@ -43,9 +43,15 @@ class AppRuntime:
         vector_store: Optional[Any] = None,
         genai_client: Optional[Any] = None,
         auto_warmup: bool = True,
+        admin_mode: Optional[bool] = None,
     ) -> None:
         load_dotenv(_REPO_ROOT / ".env", override=False)
         self.mock_mode = bool(mock_mode)
+        self.admin_mode = (
+            bool(admin_mode)
+            if admin_mode is not None
+            else os.getenv("MAINTOPS_ADMIN", "").strip().lower() in {"1", "true", "yes"}
+        )
         self.model_name = (
             model_name
             or os.getenv("GEMINI_MODEL", "").strip()
@@ -246,8 +252,10 @@ class AppRuntime:
         return {
             "mode": "MOCK" if self.mock_mode else "LIVE",
             "model_name": self.model_name,
+            "admin_mode": self.admin_mode,
             "warmup_state": w_state,
             "warmup_message": w_msg,
+            "chunk_count": c_count,
             "api_ok": api_ok,
             "api_label": api_label,
             "chroma_ok": chroma_ok,

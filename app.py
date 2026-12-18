@@ -68,10 +68,16 @@ def create_app(
     *,
     mock_mode: bool = False,
     auto_warmup: bool = True,
+    admin_mode: Optional[bool] = None,
 ):
     """Membuat runtime dan objek `gr.Blocks` siap dijalankan atau diuji."""
     configure_logging()
-    runtime = AppRuntime(mock_mode=mock_mode, auto_warmup=auto_warmup)
+    is_admin = (
+        bool(admin_mode)
+        if admin_mode is not None
+        else os.getenv("MAINTOPS_ADMIN", "").strip().lower() in {"1", "true", "yes"}
+    )
+    runtime = AppRuntime(mock_mode=mock_mode, auto_warmup=auto_warmup, admin_mode=is_admin)
     demo = build_demo(runtime)
     return demo, runtime
 
@@ -107,6 +113,11 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         action="store_true",
         help="Lewati warm-up latar saat start.",
     )
+    parser.add_argument(
+        "--admin",
+        action="store_true",
+        help="Tampilkan kontrol admin (Bangun Indeks SOP & Reset Data Tiket).",
+    )
     return parser.parse_args(argv)
 
 
@@ -116,7 +127,16 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         from mcp_server import FacilityOpsStore, set_ops_store
 
         set_ops_store(FacilityOpsStore(":memory:"))
-    demo, runtime = create_app(mock_mode=args.mock, auto_warmup=not args.no_warmup)
+    admin_flag = bool(args.admin) or os.getenv("MAINTOPS_ADMIN", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    demo, runtime = create_app(
+        mock_mode=args.mock,
+        auto_warmup=not args.no_warmup,
+        admin_mode=admin_flag,
+    )
     logging.getLogger(__name__).info(
         "Meluncurkan Del-MaintOps Copilot UI (mode=%s, host=%s, port=%d, share=%s)",
         "MOCK" if runtime.mock_mode else "LIVE",

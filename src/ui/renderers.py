@@ -170,24 +170,90 @@ def render_header_html(
     model_name: str,
     warmup_state: str,
     warmup_message: str,
+    api_ok: bool = True,
+    chunk_count: Optional[int] = None,
 ) -> str:
-    """Merender banner header dengan nama sistem, badge model, mode LIVE/MOCK, dan status warm-up."""
+    """Merender sisi kiri header tipis: logo, badge mode ringkas, dan chip status sistem 1 baris."""
     is_mock = mode.upper() == "MOCK"
-    mode_cls = "del-pill-mock" if is_mock else "del-pill-live"
-    mode_label = "MODE MOCK (Luring)" if is_mock else "MODE LIVE (Gemini API)"
+    mode_cls = "del-mode-mock" if is_mock else "del-mode-live"
+    mode_label = "MOCK" if is_mock else "LIVE"
+
+    if not api_ok and not is_mock:
+        dot_cls = "del-dot-err"
+        status_text = "API key belum diset"
+    elif warmup_state == "empty_index":
+        dot_cls = "del-dot-err"
+        status_text = "Indeks kosong"
+    elif warmup_state == "error":
+        dot_cls = "del-dot-err"
+        status_text = "Basis SOP bermasalah"
+    elif warmup_state == "warming":
+        dot_cls = "del-dot-warn"
+        status_text = "Menyiapkan basis SOP..."
+    elif warmup_state == "pending":
+        dot_cls = "del-dot-ok" if is_mock else "del-dot-warn"
+        status_text = "Siap · Mode simulasi" if is_mock else "Menyiapkan basis SOP..."
+    else:
+        dot_cls = "del-dot-ok"
+        if chunk_count is not None:
+            status_text = f"Siap · {chunk_count} bagian SOP"
+        else:
+            status_text = "Siap"
+
+    logo_svg = (
+        "<svg class='del-logo-svg' viewBox='0 0 24 24' fill='none' aria-hidden='true'>"
+        "<path d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94"
+        "l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z' "
+        "stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>"
+        "</svg>"
+    )
     return (
-        "<div class='del-header-card'>"
-        "<div>"
-        "<h1 class='del-header-title'>Del-MaintOps Copilot</h1>"
-        "<p class='del-header-sub'>Asisten Cerdas Pemeliharaan Fasilitas FITE — Institut Teknologi Del (ReAct + RAG + FastMCP)</p>"
+        "<div class='del-brand-bar'>"
+        "<div class='del-brand-title'>"
+        f"{logo_svg}"
+        "<span class='del-brand-name'>Del-MaintOps</span>"
+        f"<span class='del-mode-pill {mode_cls}'>{_esc(mode_label)}</span>"
         "</div>"
-        "<div class='del-badge-group'>"
-        f"<span class='del-pill {mode_cls}'>{_esc(mode_label)}</span>"
-        f"<span class='del-pill del-pill-model'>Model: {_esc(model_name)}</span>"
-        f"<span class='del-pill del-pill-warm' title='{_esc(warmup_message)}'>{_esc(warmup_message)}</span>"
+        f"<div class='del-status-chip' title='{_esc(warmup_message)}'>"
+        f"<span class='del-status-dot {dot_cls}'></span>"
+        f"<span>{_esc(status_text)}</span>"
         "</div>"
         "</div>"
     )
+
+
+def render_context_chips_html(last_context: Optional[Dict[str, Any]]) -> str:
+    """Merender baris tipis chip konteks aktif di atas kotak input (kosong bila tidak ada)."""
+    ctx = last_context or {}
+    tickets = [str(x) for x in (ctx.get("tickets") or []) if x]
+    locations = [str(x) for x in (ctx.get("locations") or []) if x]
+    docs = [str(x) for x in (ctx.get("docs") or []) if x]
+    if not (tickets or locations or docs):
+        return ""
+
+    chips: List[str] = ["<div class='del-context-bar'>"]
+    chips.append("<span class='del-context-label'>Konteks aktif:</span>")
+    for tid in tickets[:4]:
+        q = f"Cek status tiket {tid}"
+        chips.append(
+            f"<button type='button' class='del-ctx-chip del-ctx-ticket' "
+            f"data-fill-query='{_esc(q)}' title='Klik untuk memeriksa {_esc(tid)}'>"
+            f"🎫 {_esc(tid)}</button>"
+        )
+    for loc in locations[:3]:
+        chips.append(
+            f"<span class='del-ctx-chip del-ctx-loc'>📍 {_esc(loc)}</span>"
+        )
+    for did in docs[:3]:
+        chips.append(
+            f"<span class='del-ctx-chip del-ctx-doc'>📄 {_esc(did)}</span>"
+        )
+    chips.append(
+        "<button type='button' class='del-ctx-clear' id='del-ctx-clear-trigger' "
+        "aria-label='Kosongkan konteks aktif' title='Kosongkan konteks aktif'>×</button>"
+    )
+    chips.append("</div>")
+    return "".join(chips)
 
 
 def render_stage_indicator(stage: str = "idle", is_running: bool = False) -> str:
@@ -531,6 +597,20 @@ def render_tools_status_html(
     db_ok = bool(health.get("db_ok"))
 
     parts.append("<div class='del-card'>")
+    parts.append("<div class='del-card-header'><span class='del-card-title'>Arsitektur &amp; Model</span></div>")
+    parts.append(
+        "<p style='margin:0 0 8px 0;font-size:0.8rem;color:var(--del-muted);'>"
+        "Asisten Cerdas Pemeliharaan Fasilitas FITE — Institut Teknologi Del (ReAct + RAG ChromaDB + FastMCP)."
+        "</p>"
+    )
+    parts.append(
+        "<div style='display:flex;flex-wrap:wrap;gap:6px;font-size:0.78rem;'>"
+        f"<span class='del-tag del-tag-info'>Mode: {_esc(health.get('mode', 'LIVE'))}</span>"
+        f"<span class='del-tag del-tag-muted'>Model: {_esc(health.get('model_name', '-'))}</span>"
+        "</div></div>"
+    )
+
+    parts.append("<div class='del-card'>")
     parts.append("<div class='del-card-header'><span class='del-card-title'>Kesehatan Subsistem</span></div>")
     parts.append("<div class='del-health-grid'>")
     health_items = [
@@ -575,43 +655,37 @@ def render_tools_status_html(
 
 
 def render_confirmation_card(tool_name: str, args: Dict[str, Any]) -> str:
-    """Merender kartu konfirmasi Human-in-the-Loop (HITL) sebelum aksi tulis dieksekusi."""
+    """Merender kartu konfirmasi Human-in-the-Loop (HITL) satu baris untuk pesan inline."""
     if tool_name == "create_maintenance_ticket":
-        action_title = "Membuat Tiket Pemeliharaan Baru"
-        summary_lines = [
-            f"Lokasi: <strong>{_esc(args.get('location', '-'))}</strong>",
-            f"Fasilitas: <strong>{_esc(args.get('facility', '-'))}</strong>",
-            f"Keluhan: {_esc(args.get('issue_description', '-'))}",
-            f"Praktikum aktif: <strong>{'Ya' if args.get('practicum_active') else 'Tidak'}</strong> · "
-            f"Bahaya K3: <strong>{'Ya' if args.get('safety_hazard') else 'Tidak'}</strong>",
+        action_title = "Buat Tiket Pemeliharaan Baru"
+        rows = [
+            ("Lokasi", str(args.get("location", "-"))),
+            ("Fasilitas", str(args.get("facility", "-"))),
+            ("Keluhan", str(args.get("issue_description", "-"))),
+            ("Praktikum aktif", "Ya" if args.get("practicum_active") else "Tidak"),
+            ("Bahaya K3", "Ya" if args.get("safety_hazard") else "Tidak"),
         ]
     elif tool_name == "update_ticket_status":
-        action_title = "Memperbarui Status / Penugasan Tiket"
-        summary_lines = [
-            f"ID Tiket: <strong>{_esc(args.get('ticket_id', '-'))}</strong>",
-            f"Status tujuan: <strong>{_esc(args.get('new_status', '-'))}</strong>",
-            f"Teknisi: <strong>{_esc(args.get('technician_id') or '(tidak diubah)')}</strong>",
+        action_title = "Perbarui Status / Penugasan Tiket"
+        rows = [
+            ("ID Tiket", str(args.get("ticket_id", "-"))),
+            ("Status tujuan", str(args.get("new_status", "-"))),
+            ("Teknisi", str(args.get("technician_id") or "(tidak diubah)")),
         ]
         if args.get("resolution_note"):
-            summary_lines.append(f"Catatan: {_esc(args.get('resolution_note'))}")
+            rows.append(("Catatan", str(args.get("resolution_note"))))
     else:
-        action_title = f"Menjalankan Aksi Tulis: {tool_name}"
-        summary_lines = [f"{_esc(k)}: {_esc(v)}" for k, v in args.items()]
+        action_title = f"Aksi Tulis: {tool_name}"
+        rows = [(str(k), str(v)) for k, v in args.items()]
 
-    args_json = json.dumps(args or {}, ensure_ascii=False, indent=2)
-    bullets = "".join(f"<li>{line}</li>" for line in summary_lines)
+    row_html = "".join(
+        f"<tr><td class='del-confirm-k'>{_esc(k)}</td><td class='del-confirm-v'>{_esc(v)}</td></tr>"
+        for k, v in rows
+    )
     return (
         "<div class='del-confirm-box'>"
-        "<div style='font-weight:700;font-size:0.95rem;margin-bottom:6px;'>"
-        f"⚠️ Konfirmasi Diperlukan — {_esc(action_title)}"
-        "</div>"
-        "<p style='margin:0 0 6px 0;font-size:0.85rem;'>"
-        "Agen meminta persetujuan Anda sebelum mengubah data di basis data operasional:"
-        "</p>"
-        f"<ul style='margin:0 0 8px 18px;font-size:0.85rem;'>{bullets}</ul>"
-        "<details class='del-tech-details'>"
-        "<summary>Lihat argumen JSON</summary>"
-        f"<pre class='del-pre-json'>{_esc(args_json)}</pre>"
-        "</details>"
+        f"<div class='del-confirm-title'>⚠️ Konfirmasi Diperlukan — {_esc(action_title)}</div>"
+        "<p class='del-confirm-desc'>Mohon tinjau detail perubahan data operasional sebelum dijalankan:</p>"
+        f"<table class='del-confirm-table'><tbody>{row_html}</tbody></table>"
         "</div>"
     )
