@@ -5,88 +5,55 @@
 ## Bagian A — Naskah Video Demo (Total Durasi: ± 2 Menit 50 Detik)
 
 > **Persiapan sebelum merekam**:
-> 1. Pastikan `.env` berisi `GEMINI_API_KEY` valid (atau jalankan `--mock` jika internet kampus tidak stabil; pastikan badge mode terlihat jelas).
-> 2. Buka terminal di root repo, jalankan `uv run python app.py`, tunggu hingga badge kanan atas menampilkan **"Basis SOP siap (46 chunk)"**.
-> 3. Buka tab **Status Alat MCP**, klik **"Reset Data Tiket"** sekali agar `TK-020` berada di status awal `Verified`.
+> 1. Pastikan `.env` berisi `GEMINI_API_KEY` valid (atau jalankan `--mock` jika internet kampus tidak stabil; pastikan badge mode `LIVE` / `MOCK` terlihat jelas).
+> 2. Buka terminal di root repo, jalankan `uv run python app.py --admin`, tunggu hingga chip status di topbar menampilkan **"Siap · Basis SOP 46 chunk"**.
+> 3. Klik **🔍 Inspektur** → buka tab **Sistem**, lalu klik **"Reset Data Tiket"** sekali agar `TK-020` berada di status awal `Verified`, lalu tutup kembali sidebar Inspektur agar tampilan beranda bersih.
 > 4. Rekam layar 1920×1080 (atau 1440×900) dengan audio narasi yang jernih.
 
-### Segmen 1 — Pembukaan & Arsitektur Dashboard (0:00 – 0:25 | 25 detik)
-- **Aksi Layar**: Tampilkan halaman utama `Del-MaintOps Copilot` (1440px). Sorot header (badge `MODE LIVE` / `Model: gemini-3.5-flash-lite` / `Basis SOP siap`), kolom kiri (chat, toggle HITL aktif, 5 contoh skenario), dan 3 tab transparansi di kanan (*Jejak ReAct*, *Sumber Rujukan*, *Status Alat MCP*).
+### Segmen 1 — Pembukaan & Arsitektur Dashboard Modern (0:00 – 0:25 | 25 detik)
+- **Aksi Layar**: Tampilkan beranda `Del-MaintOps` (1440px). Sorot topbar tipis `56px` (badge `LIVE`, chip status `Siap`, pemilih peran `Pelapor / Teknisi / Admin`, tombol `Tiket`, `Ekspor`, `Baru`, `⚙`, `🔍 Inspektur`, `☾`), hero sapaan + 4 kartu *intent*, kotak input menyatu, serta tombol **Contoh skenario ▾** dan **Lapor cepat**.
 - **Narasi**:
-  > "Halo, kami Kelompok 01 FITE IT Del mempersembahkan **Del-MaintOps Copilot** pada Milestone 5. Aplikasi Gradio ini mengemas seluruh pipeline AI dari Milestone 1 hingga 4—mulai dari graf rute A*, solver jadwal CSP/GA, basis vektor SOP ChromaDB, hingga agen ReAct Gemini dan 6 alat operasional FastMCP—ke dalam satu antarmuka bisnis yang transparan dan kendali manusia (*Human-in-the-Loop*) penuh."
+  > "Halo, kami Kelompok 01 FITE IT Del mempersembahkan **Del-MaintOps Copilot** pada Milestone 5. Aplikasi web Gradio ini mengemas seluruh pipeline AI dari Milestone 1 hingga 4—graf rute A*, solver jadwal CSP/GA, RAG SOP ChromaDB, hingga agen ReAct Gemini dan 6 alat FastMCP—ke dalam antarmuka percakapan satu kolom yang bersih, transparan, dan tetap menempatkan manusia sebagai pemegang keputusan akhir."
 
-### Segmen 2 — Skenario 1: RAG SOP, Streaming Token, Trace & Sitasi Interaktif (0:25 – 1:00 | 35 detik)
-- **Aksi Layar**: Klik contoh ke-1 (*"Layar presentasi di Kelas 711 mati total..."*) lalu klik **Kirim**. Tunjukkan indikator tahap bergerak (*Memeriksa cakupan → Mencari SOP → Menyusun jawaban*), streaming token jawaban di chatbot, dan accordion **Jejak ReAct** di kanan (ringkasan awam + buka sub-accordion *Detail teknis*). Lalu klik pill sitasi `[📄 SOP-01 - Penanganan Proyektor/Infokus Rusak]` di dalam jawaban untuk melompat ke tab **Sumber Rujukan** dan menyorot cuplikan chunk serta bar skor kemiripan.
+### Segmen 2 — Skenario 1: RAG SOP, Akordeon Proses, Pita Sitasi & Inspektur (0:25 – 1:00 | 35 detik)
+- **Aksi Layar**: Buka **Contoh skenario ▾** dan klik contoh ke-1 (*"Layar presentasi di Kelas 711 mati total..."*). Tunjukkan akordeon proses dalam chat (*Menelusuri permintaan...* → *Selesai menelusuri*) dan streaming token jawaban. Klik tautan sitasi `[📄 SOP-01 - Penanganan Proyektor/Infokus Rusak]` di jawaban atau pita **Rujukan** di bawahnya agar Sidebar **Inspektur** otomatis terbuka di tab **Sumber** dan menyorot kartu `SOP-01` beserta skor kemiripan & cuplikan teksnya. Tunjukkan sebentar tab **Proses** (jejak ReAct & detail teknis).
 - **Narasi**:
-  > "Pada skenario pertama, saat dosen melaporkan layar proyektor Kelas 711 mati total, pengguna langsung melihat progres tahapan dan jawaban yang mengalir bertahap. Di panel kanan, pengguna bisnis dapat membaca ringkasan penalaran dalam bahasa awam atau membuka detail teknis JSON-nya. Saat tautan sitasi `[SOP-01]` diklik, dashboard otomatis membuka kartu sumber rujukan lengkap dengan skor kemiripan semantik dan cuplikan teks SOP aslinya."
+  > "Saat dosen melaporkan proyektor Kelas 711 mati total, pengguna melihat progres dalam bahasa awam tanpa jargon teknis langsung di dalam percakapan, diikuti jawaban yang mengalir bertahap. Ketika sitasi `[SOP-01]` diklik, panel Inspektur otomatis terbuka pada tab Sumber Rujukan untuk memverifikasi cuplikan dokumen asli beserta skor kemiripannya, sementara tab Proses menyimpan jejak ReAct lengkap bagi auditor teknis."
 
-### Segmen 3 — Skenario 2: Alat MCP & Status Alat Real-Time (1:00 – 1:25 | 25 detik)
-- **Aksi Layar**: Pindah ke tab **Status Alat MCP**, klik **Percakapan Baru**, pilih contoh ke-2 (*"Tolong cek status tiket TK-020 saat ini..."*) lalu klik **Kirim**. Sorot indikator alat `check_ticket_status` dan `check_technician_and_equipment` berubah menjadi `Berjalan...` lalu `Sukses` beserta latensi ms dan indikator kesehatan 4 subsistem.
+### Segmen 3 — Skenario 2: Kartu Hasil Terstruktur, Drawer Tiket & Status Sistem (1:00 – 1:25 | 25 detik)
+- **Aksi Layar**: Klik **Baru**, pilih contoh ke-2 (*"Tolong cek status tiket TK-020 saat ini dan apakah masih ada stok Proyektor Portabel Cadangan?"*). Sorot **Kartu Tiket** `TK-020` (stepper 5 status + urgensi) dan **Kartu Teknisi & Perangkat Cadangan** (kapasitas shift & stok 2 unit). Buka sekilas tab **Sistem** di Inspektur (status 7 alat & kesehatan 4 subsistem) serta drawer **Tiket** read-only di topbar.
 - **Narasi**:
-  > "Untuk pertanyaan operasional terkini, agen memanggil server FastMCP—bukan menebak dari memori model. Pada tab Status Alat MCP, kita dapat memantau tujuh alat yang tersedia, penanda alat tulis, latensi eksekusi masing-masing alat secara langsung, serta status kesehatan API, ChromaDB, server MCP, dan basis data tiket SQLite."
+  > "Untuk data operasional terkini, agen memanggil server FastMCP dan menampilkan hasilnya sebagai kartu terstruktur—lengkap dengan stepper status tiket, sisa kapasitas shift teknisi, dan stok gudang—bukan sekadar teks polos. Staf juga dapat memeriksa kesehatan subsistem di Inspektur atau memfilter daftar tiket aktif lewat tombol Tiket."
 
-### Segmen 4 — Skenario 4 & 3: K3 Self-Correction + Konfirmasi Human-in-the-Loop (1:25 – 2:15 | 50 detik)
+### Segmen 4 — Skenario 4 & Lapor Cepat: K3 Self-Correction + HITL Inline (1:25 – 2:15 | 50 detik)
 - **Aksi Layar**:
-  1. Klik **Percakapan Baru**, pilih contoh ke-4 (*"Tugaskan teknisi Roy (TECH-02) untuk menangani tiket TK-020 dengan status Assigned."*), klik **Kirim**.
-  2. Saat panel kuning **Konfirmasi Diperlukan** muncul untuk `TECH-02`, klik **Setujui & Jalankan**. Sistem menolak `TECH-02` (`QUALIFICATION_VIOLATION` aturan K3 listrik) dan agen melakukan **self-correction** mengusulkan `TECH-01` (Binsar); ketika panel konfirmasi kedua muncul untuk `TECH-01`, klik **Setujui & Jalankan**. Buka tab **Jejak ReAct** untuk menunjukkan badge merah *Kendala* pada Iterasi 1 dan badge hijau *Self-Correction* pada Iterasi 2.
-  3. (Opsional singkat jika waktu cukup, atau tunjukkan **Tolak Aksi** pada contoh ke-3 korsleting Labkom 725): klik contoh ke-3, saat konfirmasi `create_maintenance_ticket` muncul, klik **Tolak Aksi** untuk memperlihatkan bahwa aksi tulis benar-benar dibatalkan (`USER_DECLINED`) tanpa mengubah database.
+  1. Klik **Baru**, pilih contoh ke-4 (*"Tugaskan teknisi Roy (TECH-02) untuk menangani tiket TK-020 dengan status Assigned."*).
+  2. Saat kartu kuning **Konfirmasi Diperlukan** muncul inline di chat untuk `TECH-02`, klik **Setujui & jalankan**. Server MCP menolak `TECH-02` (aturan K3 listrik) dan agen melakukan **self-correction** mengusulkan `TECH-01` (Binsar). Ketika konfirmasi kedua muncul untuk `TECH-01`, klik **Setujui & jalankan**, lalu perlihatkan badge *Kendala* & *Self-Correction* di *Inspektur > Proses*.
+  3. Klik **Lapor cepat** di bawah kotak input untuk menunjukkan formulir terstruktur; kirim laporan atau klik contoh ke-3 lalu klik **Tolak** (atau **Ubah detail**) pada kartu HITL untuk membuktikan penolakan membatalkan mutasi DB (`USER_DECLINED`).
 - **Narasi**:
-  > "Prinsip *human-agency* kami terapkan lewat konfirmasi eksplisit sebelum aksi yang mengubah data. Saat diminta menugaskan teknisi non-listrik Roy (`TECH-02`) ke gangguan panel server `TK-020`, server MCP menolak berdasarkan aturan K3. Agen membaca pesan galatnya, melakukan koreksi mandiri ke teknisi listrik bersertifikat Binsar (`TECH-01`), dan tetap meminta persetujuan manusia sebelum mengeksekusi penugasan. Pengguna juga dapat menolak aksi kapan saja untuk membatalkan penulisan ke basis data."
+  > "Prinsip *human-agency* kami terapkan lewat konfirmasi inline sebelum aksi yang mengubah data. Saat diminta menugaskan teknisi non-listrik Roy (`TECH-02`) ke gangguan panel server `TK-020`, server MCP menolak berdasarkan aturan K3. Agen melakukan koreksi mandiri ke teknisi listrik bersertifikat Binsar (`TECH-01`), dan tetap meminta persetujuan manusia sebelum mengeksekusi penugasan. Pengguna juga dapat menolak atau memilih Ubah detail agar basis data tetap aman."
 
-### Segmen 5 — Skenario 5 (OOD Guard) & Multi-Turn Follow-Up + Penutup (2:15 – 2:50 | 35 detik)
+### Segmen 5 — Skenario 5 (OOD Guard), Memori Multi-Turn & Penutup (2:15 – 2:50 | 35 detik)
 - **Aksi Layar**:
-  1. Uji contoh ke-5 (*"harga tiket pesawat Jakarta ke Medan"*). Tunjukkan penolakan instan tanpa memanggil LLM dan tab **Sumber Rujukan** menampilkan badge *"Di luar cakupan (ditolak guard)"*.
-  2. Lanjutkan di percakapan yang sama (atau setelah cek `TK-020`) dengan mengetik follow-up: `"bagaimana status tiket tadi?"` -> tunjukkan agen mengingat `TK-020` dari konteks multi-turn dan menjawab akurat tanpa kebocoran HTML.
+  1. Uji contoh ke-5 (*"harga tiket pesawat Jakarta ke Medan"*). Tunjukkan penolakan sopan instan tanpa memanggil LLM dan chip pengalihan topik FITE.
+  2. Di percakapan yang sama setelah mengecek `TK-020` (atau menggunakan chip konteks aktif di atas input), ketik `"bagaimana status tiket tadi?"` → tunjukkan resolusi rujukan kontekstual mengingat `TK-020`, diikuti *follow-up chips* serta tombol **Ekspor** `.md` dan toggle tema gelap **☾**.
 - **Narasi**:
-  > "Terakhir, pertanyaan di luar cakupan fasilitas seperti tiket pesawat langsung ditolak oleh guard deterministik tanpa biaya pemanggilan LLM dan tanpa sitasi palsu. Pada sesi multi-turn, pengguna juga dapat menanyakan tindak lanjut seperti 'bagaimana status tiket tadi?' dan agen tetap menjaga konteks percakapan dengan aman. Sekian demonstrasi Del-MaintOps Copilot dari Kelompok 01, terima kasih."
+  > "Pertanyaan di luar cakupan seperti harga tiket pesawat ditolak seketika oleh guard deterministik tanpa biaya LLM. Pada percakapan multi-turn, sistem melacak konteks aktif sehingga pertanyaan lanjutan seperti 'bagaimana status tiket tadi?' langsung dipahami secara akurat, lengkap dengan saran langkah lanjut, mode gelap, dan ekspor percakapan ke Markdown. Sekian demonstrasi dari Kelompok 01, terima kasih."
 
 ---
 
 ## Bagian B — Kerangka Laporan `Grup01-Tugas05.pdf`
 
-Susun laporan menggunakan template resmi FITE IT Del (header: `10S3001 – Kecerdasan Buatan (+P)`, Dosen Pengampu: `Samuel Indra Gunawan Situmeang, S.T.I., M.Sc.`) dengan struktur bab berikut:
+Laporan disusun menggunakan template resmi FITE IT Del (`10S3001 – Kecerdasan Buatan (+P)`, Dosen Pengampu: `Samuel Indra Gunawan Situmeang, S.T.I., M.Sc.`) dengan struktur bab berikut:
 
 1. **Halaman Sampul & Identitas Kelompok**
-   - Judul: *Tugas 5 (Milestone 5): Purwarupa Antarmuka Web Interaktif Berbasis Gradio & Integrasi Sistem — Del-MaintOps Copilot*
-   - Daftar Anggota & NIM:
-     - Lucas Pardede (`12S24015`) — *AI Architect & Model Lead*
-     - Ika Maria Manurung (`12S24021`) — *Data Modeler & Knowledge Engineer*
-     - Geralda Natali Gultom (`12S24051`) — *QA & Interface Lead*
-   - Tautan Repositori GitHub & Tautan Video Demo (Google Drive / YouTube *unlisted*).
-
-2. **Bab 1 — Tujuan, Latar Belakang Bisnis & Ruang Lingkup**
-   - Masalah adopsi AI di operasional fasilitas FITE IT Del (kebutuhan kecepatan, transparansi penalaran, verifikasi SOP, dan kendali persetujuan staf sebelum mutasi tiket).
-   - Ruang lingkup integrasi M1–M4 ke antarmuka web Gradio `app.py`.
-
-3. **Bab 2 — Arsitektur Sistem Ujung-ke-Ujung**
-   - Diagram arsitektur Mermaid (dari `README.md` bagian M5) yang memetakan Lapisan UI Gradio (`app.py`, `src/ui/*`) ↔ Orkestrator ReAct Streaming (`src/agent_core.py`) ↔ ChromaDB RAG (`SOPVectorStore`) ↔ Server FastMCP (`src/mcp_server.py`) ↔ SQLite, A*/UCS, dan CSP/GA.
-   - Penjelasan alur event `astream` (`status`, `tool_start`, `tool_end`, `step`, `token`, `done`, `error`) dan warm-up latar non-blocking.
-
-4. **Bab 3 — Desain Interaksi Human-AI & UX**
-   - Rasional tata letak 2 kolom desktop / tumpuk mobile, palet Navy–Teal IT Del, mode terang-gelap, serta bahasa non-teknis untuk pengguna bisnis.
-   - Penerapan prinsip *Human-Agency*: konfirmasi HITL (`confirm_write`), tombol Stop, Reset Percakapan, dan verifikasi sitasi interaktif.
-   - Strategi manajemen sesi multi-turn (`history` polos bebas HTML + ringkasan ID konteks aman melewati `wrap_user_input`).
-
-5. **Bab 4 — Implementasi Fitur Cerdas & Transparansi**
-   - Streaming token (`generate_content_stream` + fallback pseudo-stream) & indikator tahapan berjalan.
-   - Accordion Jejak Penalaran ReAct (`<details>`, ringkasan awam + *Detail teknis*, badge *Self-Correction*).
-   - Panel Sumber Rujukan & tautan sitasi interaktif (`#source-card-DOC_ID`, progress bar similarity, peringatan `unverified_doc_mentions`, guard OOD).
-   - Panel Status 7 Alat & Kesehatan Subsistem (live update + `Periksa ulang`, `Bangun Indeks SOP`, `Reset Data Tiket`).
-
-6. **Bab 5 — Hasil Pengujian, QA Visual & Evaluasi Performa**
-   - Ringkasan suite pytest (129/129 lulus, termasuk `test_13_agent_streaming.py` dan `test_14_gradio_app.py`).
-   - Tabel hasil 5 skenario live (`docs/m5_performance.md`): TTFT, total latensi, status, sitasi, serta analisis jujur mengapa S3 > 3s dari awal submit.
-   - Uji konkurensi 3 sesi paralel (3.190,1 ms wall-clock, 0 error).
-   - Bukti tangkapan layar QA visual dari `docs/screenshots/` (desktop 1440px & mobile 390px: beranda, trace + sitasi interaktif, status MCP, konfirmasi HITL, self-correction, OOD guard, dan tampilan mobile).
-   - Matriks keterlacakan rubrik (`docs/m5_rubric_traceability.md`).
-
-7. **Bab 6 — Kendala yang Dihadapi & Solusi**
-   - Cold-load model embedding (~8–11 detik) → diselesaikan dengan background warm-up non-blocking & deteksi cache offline HuggingFace (`HF_HUB_OFFLINE`).
-   - Overlay loading Gradio menghalangi input saat generator aktif → `show_progress="hidden"` + bar tahap khusus.
-   - Buffer pipe Windows saat meluncurkan subproses MCP/Rich → dokumentasi logging terpusat ke `logs/app.log` + isolasi SQLite `:memory:` pada mode `--mock`.
-   - Status tiket `TK-020` termutasi setelah uji S4 → penambahan tombol `Reset Data Tiket` untuk kesiapan live demo.
-
-8. **Bab 7 — Pembagian Kerja Anggota & Penutup**
-   - **Lucas Pardede (`12S24015`) — AI Architect**: Pengembangan `DelMaintOpsAgent.astream`, retry/backoff eksponensial, hook `confirm_write`, arsitektur `AppRuntime` warm-up, optimasi konkurensi & stabilitas backend.
-   - **Ika Maria Manurung (`12S24021`) — Data Modeler**: Kurasi 5 skenario contoh operasional & follow-up multi-turn, validasi konsistensi sitasi korpus SOP-01–KB-15, skenario `MockGenAIClient`, serta dukungan penyusunan laporan.
-   - **Geralda Natali Gultom (`12S24051`) — QA & Interface Lead**: Perancangan tema & CSS responsif (`src/ui/theme.py`), implementasi komponen Gradio (`app.py`, `src/ui/layout.py`, `renderers.py`, `handlers.py`), pengujian `test_13`/`test_14`, QA visual Playwright (1440px & 390px), dan benchmark performa live.
+   - Judul: *Del-MaintOps Copilot: Purwarupa Antarmuka Web Interaktif Berbasis Gradio & Integrasi Sistem*
+   - Daftar Anggota & NIM: Lucas Pardede (`12S24015`), Ika Maria Manurung (`12S24021`), Geralda Natali Gultom (`12S24051`)
+   - Tautan Repositori GitHub (`main`, commit `5c33a28`) & tempat tautan Video Demo (≤ 3 menit).
+2. **Bab 1 — Tujuan, Latar Belakang Bisnis & Ruang Lingkup**: integrasi M1–M4 ke antarmuka web modern berbasis Gradio (`app.py`, `src/ui/*`) pada tiga pilar rubrik (UX & Human-Agency 30%, Fitur Cerdas & Transparansi 40%, Stabilitas Integrasi 30%).
+3. **Bab 2 — Arsitektur Sistem Ujung-ke-Ujung**: diagram arsitektur UI satu kolom + Sidebar Inspektur + `AppRuntime` ↔ `DelMaintOpsAgent.astream()` ↔ RAG ChromaDB & FastMCP (6 alat) + SQLite / A* / CSP-GA, kontrak tuple 8 elemen (`_pack`), serta alur event & slot-filling (`docs/10_ui_redesign.md`).
+4. **Bab 3 — Desain Interaksi Human-AI & UX**: tata letak satu kolom terpusat (`820px`), header `56px`, hero + 4 kartu *intent*, *Lapor cepat*, slot-filling `[[TANYA:...]]`, pemilih peran (`Pelapor`/`Teknisi`/`Admin`) beserta batasan jujurnya, konfirmasi HITL inline (*Setujui & jalankan / Tolak / Ubah detail*), kontrol *Stop/Baru/Retry/Undo/Like/Ekspor*, drawer **Tiket** read-only, gating `--admin`, dan manajemen memori multi-turn (`resolve_contextual_references`, `trim_history`).
+5. **Bab 4 — Implementasi Fitur Cerdas & Transparansi**: streaming token & akordeon proses bahasa awam, kartu hasil terstruktur aman XSS (`src/ui/cards.py`), pita sitasi & Sidebar *Inspektur* (*Proses*, *Sumber*, *Sistem*), serta ketahanan (`AppRuntime` warm-up, retry/backoff 5x, `MockGenAIClient`).
+6. **Bab 5 — Hasil Pengujian, QA Visual & Evaluasi Performa**: hasil `uv run pytest -q` (**15 berkas tes, 136/136 lulus dalam 51,98 detik**, mencakup `test_13`, `test_14`, dan `test_15_ui_redesign.py`), benchmark live Gemini `gemini-3.5-flash-lite` & uji konkurensi 3 sesi paralel (`docs/m5_performance.md`), serta 6 tangkapan layar UI baru (`desktop_home.png`, `desktop_cards_followup.png`, `desktop_hitl_quick.png`, `desktop_dark_inspector.png`, `desktop_tickets_drawer.png`, `mobile_home.png`).
+7. **Bab 6 — Kendala yang Dihadapi & Solusi**: cold-load embedding, pembatasan `sanitize_html=True` Gradio terhadap inline CSS, keterpaparan tombol admin di UI publik, riwayat chat terlalu panjang & rujukan anaforis, serta mutasi `TK-020` saat demo berulang.
+8. **Bab 7 — Pembagian Kerja Anggota & Penutup**: kontribusi terperinci Lucas Pardede (`12S24015`), Ika Maria Manurung (`12S24021`), dan Geralda Natali Gultom (`12S24051`).
